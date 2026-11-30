@@ -70,6 +70,54 @@ internal static class Program
         operatorOnDuty.StopMachine();
         operatorOnDuty.StopMachine(); // отказ: автомат уже выключен
 
+
+        WriteLine("\n6. Интерфейс, множественное наследование и связывание (ЛР 5)");
+        var reusableCoffee = new LendableCoffee("Капучино в возвратном стакане", 140, 3, 250, true);
+        var reusableSnack = new LendableSnack("Батончик в возвратном контейнере", 80, 4, 50);
+
+        BaseProduct baseReference = reusableCoffee;
+        WriteLine("Вызов через LendableCoffee: " + reusableCoffee.Name);
+        WriteLine("Раннее связывание через BaseProduct.Name: " + baseReference.Name);
+        WriteLine("Позднее связывание, виртуальный Describe(): " + baseReference.Describe());
+        LendingService.IssueToCustomer(reusableCoffee, "Студент");
+        reusableCoffee.Return();
+        LendingService.IssueToCustomer(reusableSnack, "Посетитель");
+
+        if (baseReference is ILendable lendable)
+            WriteLine("Проверка is: объект реализует ILendable");
+        ILendable? converted = baseReference as ILendable;
+        WriteLine("Проверка as: " + (converted is not null ? "успешна" : "не поддерживается"));
+
+        WriteLine("\n7. Динамическое конфигурирование цены (ЛР 5)");
+        var calculator = new PriceCalculator(new RegularPricePolicy());
+        WriteLine("Обычная цена: " + calculator.Calculate(140) + " руб.");
+        calculator.SetPolicy(new StudentPricePolicy());
+        WriteLine("Студенческая цена со скидкой 10%: " + calculator.Calculate(140) + " руб.");
+
+        WriteLine("\n8. Предметные исключения и finally (ЛР 5)");
+        try
+        {
+            int charged = ProductSaleService.SellWithPolicy(reusableCoffee, 100, calculator);
+            WriteLine("Продажа выполнена за " + charged + " руб.");
+        }
+        catch (PaymentRequiredException error)
+        {
+            WriteLine("Перехвачено исключение оплаты: " + error.Message);
+        }
+        catch (ProductUnavailableException error)
+        {
+            WriteLine("Перехвачено исключение наличия: " + error.Message);
+        }
+        finally
+        {
+            WriteLine("Попытка продажи обработана (finally).");
+        }
+
+        WriteLine("\n9. Стандартный интерфейс IComparable<BaseProduct> (C#)");
+        BaseProduct[] sortedProducts = { reusableSnack, reusableCoffee, meal, snack, coffee };
+        Array.Sort(sortedProducts);
+        foreach (BaseProduct product in sortedProducts)
+            WriteLine("  " + product.Name);
         WriteLine("\n=== Конец программы ===");
     }
 }
