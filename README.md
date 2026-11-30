@@ -1,4 +1,4 @@
-# Университетский вендинг — лабораторная работа 4
+# Университетский вендинг — лабораторные работы 3–5
 
 Проект развивает лабораторную работу 3. Теперь автомат продаёт не только кофе, но и разные товары для студентов: кофейные напитки, батончики и блюда быстрого приготовления. Это по-прежнему вендинговый автомат, а не кафе или ресторан.
 
@@ -26,14 +26,14 @@
 Linux / macOS / MinGW Bash:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Wpedantic *.cpp -o vending_demo
+g++ -std=c++17 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo
 ./vending_demo
 ```
 
 Windows PowerShell (MinGW):
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra -Wpedantic *.cpp -o vending_demo.exe
+g++ -std=c++17 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo.exe
 .\vending_demo.exe
 ```
 
@@ -66,3 +66,49 @@ dotnet run --project csharp/CampusVending.csproj
 10. Продажа кофе, батончиков и лапши через каталог автомата с проверкой оплаты и сдачи.
 11. Сравнение товаров C# с учётом специальных характеристик каждого типа.
 
+
+
+## Лабораторная работа 5 — полиморфизм
+
+В ЛР5 добавлены `ILendable` и классы `LendableCoffee` / `LendableSnack`.
+Интерфейс описывает возможность выдавать и принимать возвратную упаковку;
+его реализуют два разных товара. Функция `IssueToCustomer` (C++) и
+`LendingService.IssueToCustomer` (C#) работают только через интерфейс.
+
+В C++ показаны множественное наследование от класса товара и интерфейса,
+раннее связывание через невиртуальный `GetName()`, позднее связывание через
+виртуальный `Describe()` и проверка `dynamic_cast<ILendable*>`.
+В C# показаны наследование с реализацией `ILendable`, сокрытие свойства
+`Name` через `new`, виртуальный `Describe()` с `override`, а также проверки
+`is` и `as`. Дополнительно `BaseProduct` реализует `IComparable<BaseProduct>`
+для сортировки каталога по названию.
+
+Расчёт цены вынесен в объект поведения `IPricePolicy`: `RegularPricePolicy`
+возвращает обычную цену, `StudentPricePolicy` применяет скидку 10%.
+`PriceCalculator` хранит стратегию через `std::unique_ptr<IPricePolicy>` в C++
+и позволяет заменить её во время работы; в C# используется ссылка на
+`IPricePolicy`.
+
+Нарушения правил продажи представлены предметными исключениями
+`ProductUnavailableError` / `PaymentRequiredError` в C++ и
+`ProductUnavailableException` / `PaymentRequiredException` в C#.
+Демонстрация показывает успешную выдачу/возврат упаковки и перехват
+исключения при недостаточной оплате. В C# дополнительно показан `finally`.
+
+### Сборка
+
+C++ (из каталога `cpp`):
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic *.cpp -o vending_demo
+./vending_demo
+```
+
+C# (из корня проекта):
+
+```bash
+dotnet build csharp/CampusVending.csproj
+dotnet run --project csharp/CampusVending.csproj
+```
+
+Фактический вывод C++ сохранён в `cpp/program_output.txt`.

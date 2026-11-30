@@ -50,7 +50,7 @@ InstantMealProduct& InstantMealProduct::operator=(InstantMealProduct&& other) no
     return *this;
 }
 
-InstantMealProduct::~InstantMealProduct()
+InstantMealProduct::~InstantMealProduct() noexcept
 {
     std::cout << "[InstantMealProduct] уничтожается\n";
 }

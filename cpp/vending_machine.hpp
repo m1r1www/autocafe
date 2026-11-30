@@ -63,7 +63,7 @@ private:
 
 public:
     VendingMachine(std::string_view name, int day);
-    ~VendingMachine();
+    ~VendingMachine() noexcept;
 
     // Операции обслуживания доступны через публичный API и сами проверяют состояние автомата.
     // MachineOperator дополнительно проверяет, закреплён ли за ним этот автомат.

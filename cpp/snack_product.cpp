@@ -56,7 +56,7 @@ SnackProduct& SnackProduct::operator=(SnackProduct&& other) noexcept
     return *this;
 }
 
-SnackProduct::~SnackProduct()
+SnackProduct::~SnackProduct() noexcept
 {
     std::cout << "[SnackProduct] уничтожается\n";
 }

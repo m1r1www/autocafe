@@ -96,7 +96,7 @@ BaseProduct& BaseProduct::operator=(BaseProduct&& other) noexcept
     return *this;
 }
 
-BaseProduct::~BaseProduct()
+BaseProduct::~BaseProduct() noexcept
 {
     std::cout << "[BaseProduct] уничтожается: " << m_name << " №" << m_inventoryNumber << '\n';
 }
