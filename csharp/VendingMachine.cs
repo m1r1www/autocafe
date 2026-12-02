@@ -32,6 +32,13 @@ public sealed class VendingMachine
         Console.WriteLine($"[VendingMachine] в каталог добавлен: {product.Name}");
     }
 
+    // Перегрузка: поиск товара по названию или по инвентарному номеру.
+    public BaseProduct? FindProduct(string name) =>
+        _products.FirstOrDefault(item => StringComparer.OrdinalIgnoreCase.Equals(item.Name, name));
+
+    public BaseProduct? FindProduct(int inventoryNumber) =>
+        _products.FirstOrDefault(item => item.InventoryNumber == inventoryNumber);
+
     public bool SellProduct(string name, int paid)
     {
         if (!IsWorking)

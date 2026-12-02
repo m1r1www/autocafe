@@ -118,6 +118,34 @@ internal static class Program
         Array.Sort(sortedProducts);
         foreach (BaseProduct product in sortedProducts)
             WriteLine("  " + product.Name);
+        WriteLine("\n10. Статический полиморфизм (ЛР 6)");
+
+        WriteLine("Перегрузка поиска по имени: " + (machine.FindProduct("Капучино")?.Describe() ?? "не найден"));
+        WriteLine("Перегрузка поиска по номеру: " + (machine.FindProduct(coffee.InventoryNumber)?.Name ?? "не найден"));
+
+        Rubles cupPrice = new(45, 50);
+        Rubles twoCups = cupPrice * 2;
+        Rubles total = twoCups + new Rubles(10);
+        WriteLine($"Перегрузка операторов: {cupPrice} * 2 + 10 руб. = {total}");
+        WriteLine("Сравнение ==: " + (cupPrice == new Rubles(45, 50)));
+        WriteLine("Сравнение <: " + (cupPrice < total));
+        WriteLine("internal-доступ к копейкам внутри сборки: " + total.RawKopecks);
+
+        WriteLine("Шаблонный метод Percent<int>: " + StaticPolymorphism.Percent(3, 12) + "%");
+        WriteLine("Шаблонный метод Percent<double>: " + StaticPolymorphism.Percent(1.5, 6.0) + "%");
+
+        var coffeeCatalog = new LendingCatalog<LendableCoffee>();
+        var snackCatalog = new LendingCatalog<LendableSnack>();
+        coffeeCatalog.Add(reusableCoffee);
+        snackCatalog.Add(reusableSnack);
+        WriteLine("Обобщённый каталог кофе: " + coffeeCatalog.Count + ", доступно: " + coffeeCatalog.CountAvailable);
+        WriteLine("Обобщённый каталог снеков: " + snackCatalog.Count + ", доступно: " + snackCatalog.CountAvailable);
+        WriteLine("Индексатор каталога: " + coffeeCatalog[0].GetType().Name);
+        var allLendable = new LendingCatalog<ILendable>();
+        allLendable.TakeAll(coffeeCatalog);
+        allLendable.TakeAll(snackCatalog);
+        WriteLine("Общий каталог после TakeAll<U>: " + allLendable.Count);
+
         WriteLine("\n=== Конец программы ===");
     }
 }
