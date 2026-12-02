@@ -27,7 +27,7 @@ SnackProduct::SnackProduct(const SnackProduct& other)
     std::cout << "[SnackProduct] копирование\n";
 }
 
-SnackProduct::SnackProduct(SnackProduct&& other) noexcept
+SnackProduct::SnackProduct(SnackProduct&& other)
     : BaseProduct{ std::move(other) }
     , m_weightGrams{ other.m_weightGrams }
 {
@@ -45,7 +45,7 @@ SnackProduct& SnackProduct::operator=(const SnackProduct& other)
     return *this;
 }
 
-SnackProduct& SnackProduct::operator=(SnackProduct&& other) noexcept
+SnackProduct& SnackProduct::operator=(SnackProduct&& other)
 {
     if (this != &other)
     {

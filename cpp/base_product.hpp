@@ -13,7 +13,7 @@ class VendingMachine;
 // Общие сведения о товаре. Несколько товаров могут ссылаться на один объект деталей.
 struct ProductDetails
 {
-    std::string description{};
+    std::string description{ "Описание отсутствует" };
 };
 
 struct ShallowCopyTag {};
@@ -41,9 +41,9 @@ public:
                 std::shared_ptr<ProductDetails> details = {});
     BaseProduct(const BaseProduct& other);            // глубокое копирование деталей
     BaseProduct(const BaseProduct& other, ShallowCopyTag); // поверхностное копирование shared_ptr
-    BaseProduct(BaseProduct&& other) noexcept;
+    BaseProduct(BaseProduct&& other);
     BaseProduct& operator=(const BaseProduct& other); // проверка самоприсваивания через this
-    BaseProduct& operator=(BaseProduct&& other) noexcept;
+    BaseProduct& operator=(BaseProduct&& other);
     virtual ~BaseProduct() noexcept;
 
     [[nodiscard]] virtual std::string_view GetCategory() const = 0;
