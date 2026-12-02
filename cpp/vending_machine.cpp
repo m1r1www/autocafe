@@ -91,6 +91,22 @@ bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
     return true;
 }
 
+const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
+        return item && item->GetName() == name;
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
+const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [inventoryNumber](const auto& item) {
+        return item && item->GetInventoryNumber() == inventoryNumber;
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
 bool VendingMachine::SellProduct(std::string_view name, int paid)
 {
     if (m_state != MachineState::eWorking)

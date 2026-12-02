@@ -1,10 +1,12 @@
-// Демонстрационная программа ЛР 4. Университетский вендинг.
+// Демонстрационная программа лабораторных работ 3–6. Университетский вендинг.
 #include "base_product.hpp"
 #include "coffee_product.hpp"
 #include "instant_meal_product.hpp"
 #include "lendable_product.hpp"
 #include "machine_operator.hpp"
 #include "snack_product.hpp"
+#include "rubles.hpp"
+#include "templates.hpp"
 #include "vending_machine.hpp"
 
 #include <array>
@@ -24,7 +26,7 @@ int main()
 #endif
     using namespace campus_vending;
 
-    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 4 ===\n";
+    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 6 ===\n";
 
     std::cout << "\n1. unique_ptr: один владелец и передача владения (ЛР 3)\n";
     {
@@ -75,6 +77,10 @@ int main()
     snack->RegisterIn(*machine);
     meal->RegisterIn(*machine);
     machine->PrintProducts();
+    if (const BaseProduct* byName = machine->FindProduct("Капучино"))
+        std::cout << "Перегрузка FindProduct(string_view): " << *byName << '\n';
+    if (const BaseProduct* byNumber = machine->FindProduct(coffee->GetInventoryNumber()))
+        std::cout << "Перегрузка FindProduct(int): " << *byNumber << '\n';
 
     std::cout << "\n4. Конструкторы: по умолчанию, копирования, перемещения\n";
     CoffeeProduct defaultCoffee;
@@ -200,6 +206,37 @@ int main()
     {
         std::cout << "Перехвачена стандартная ошибка: " << error.what() << '\n';
     }
+
+    std::cout << "\n15. Статический полиморфизм (ЛР 6)\n";
+    const Rubles cupPrice{45, 50};
+    Rubles totalPrice = cupPrice * 2 + Rubles{10};
+    totalPrice += Rubles{0, 99};
+    Rubles multipliedPrice = 2 * cupPrice;
+    multipliedPrice *= 2;
+    std::cout << "Операторы +, +=, * и *=: " << cupPrice << " * 2 + 10 руб. + 0,99 руб. = "
+              << totalPrice << "; 2 * цена * 2 = " << multipliedPrice << '\n';
+    std::cout << std::boolalpha
+              << "Операторы сравнения == и <: " << (cupPrice == Rubles{45, 50})
+              << ", " << (cupPrice < totalPrice) << '\n';
+
+    std::cout << "Шаблонная функция Percent<int>: " << Percent(3, 12) << "%\n";
+    std::cout << "Шаблонная функция Percent<double>: " << Percent(1.5, 6.0) << "%\n";
+    // Percent(std::string{"3"}, std::string{"12"}); // не компилируется: string не удовлетворяет Numeric.
+
+    LendingCatalog<ILendable> allLendable;
+    LendingCatalog<LendableCoffee> coffeeCatalog;
+    LendingCatalog<LendableSnack> snackCatalog;
+    coffeeCatalog.Add(std::make_unique<LendableCoffee>("Кофе в возвратном стакане", 140, 2, 250, true));
+    snackCatalog.Add(std::make_unique<LendableSnack>("Снек в возвратном контейнере", 80, 3, 50));
+    std::cout << "Каталог кофе: " << coffeeCatalog.Size()
+              << ", доступно: " << coffeeCatalog.CountAvailable() << '\n';
+    std::cout << "Каталог снеков: " << snackCatalog.Size()
+              << ", доступно: " << snackCatalog.CountAvailable() << '\n';
+    std::cout << "Оператор [] возвращает объект конкретного типа: "
+              << coffeeCatalog[0].GetName() << '\n';
+    allLendable.TakeAll(coffeeCatalog);
+    allLendable.TakeAll(snackCatalog);
+    std::cout << "Общий каталог после шаблонного метода TakeAll<U>: " << allLendable.Size() << '\n';
 
     std::cout << "\n=== Конец программы ===\n";
     return 0;

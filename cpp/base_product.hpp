@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -63,5 +64,11 @@ public:
 
     [[nodiscard]] static int GetCreatedCount();
 };
+
+// Оператор свободный: он принимает абстрактный BaseProduct и вызывает виртуальный Describe().
+inline std::ostream& operator<<(std::ostream& out, const BaseProduct& product)
+{
+    return out << product.Describe();
+}
 
 } // namespace campus_vending

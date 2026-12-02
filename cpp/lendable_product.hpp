@@ -13,7 +13,7 @@ public:
     virtual void Return() = 0;
     [[nodiscard]] virtual bool IsAvailable() const noexcept = 0;
 };
-class LendableCoffee final : public CoffeeProduct, public ILendable {
+class LendableCoffee : public CoffeeProduct, public ILendable {
     bool m_available{true};
 public:
     LendableCoffee(std::string_view name, int price, int stock, int volumeMl, bool hasMilk);
