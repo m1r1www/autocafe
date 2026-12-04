@@ -7,7 +7,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace campus_vending
 {
@@ -39,7 +38,7 @@ enum class OrderResult
 [[nodiscard]] std::string_view ToString(OrderResult result);
 
 // Рецепт: пары «название ингредиента — количество».
-using Recipe = std::vector<std::pair<std::string, int>>;
+using Recipe = std::deque<std::pair<std::string, int>>;
 
 // Автомат: хранит ингредиенты (композиция), стаканы и размен, принимает заказы, ведёт журнал.
 // Следит за правилами: заказ только в рабочем состоянии; нет ингредиента, стакана, оплаты или размена — отказ;
@@ -51,8 +50,8 @@ private:
     std::string m_name{};
     MachineState m_state{ MachineState::eMaintenance }; // новый автомат ждёт загрузки оператором
     std::deque<Ingredient> m_ingredients{};             // композиция; deque не перемещает элементы при росте
-    std::vector<std::string> m_journal{};
-    std::vector<std::shared_ptr<BaseProduct>> m_products{};
+    std::deque<std::string> m_journal{};
+    std::deque<std::shared_ptr<BaseProduct>> m_products{};
     int m_cups{ 0 };
     int m_changeBox{ 0 };
     int m_revenue{ 0 };
@@ -127,7 +126,7 @@ public:
         return m_ingredients;
     }
 
-    [[nodiscard]] const std::vector<std::string>& GetJournal() const
+    [[nodiscard]] const std::deque<std::string>& GetJournal() const
     {
         return m_journal;
     }
