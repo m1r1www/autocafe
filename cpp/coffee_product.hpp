@@ -17,10 +17,10 @@ public:
                   std::shared_ptr<ProductDetails> details = {});
     CoffeeProduct(const CoffeeProduct& other);
     CoffeeProduct(const CoffeeProduct& other, ShallowCopyTag tag);
-    CoffeeProduct(CoffeeProduct&& other) noexcept;
+    CoffeeProduct(CoffeeProduct&& other);
     CoffeeProduct& operator=(const CoffeeProduct& other);
-    CoffeeProduct& operator=(CoffeeProduct&& other) noexcept;
-    ~CoffeeProduct() override;
+    CoffeeProduct& operator=(CoffeeProduct&& other);
+    ~CoffeeProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;
     [[nodiscard]] std::string Describe() const override;

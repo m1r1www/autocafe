@@ -21,7 +21,7 @@ InstantMealProduct::InstantMealProduct(const InstantMealProduct& other)
     std::cout << "[InstantMealProduct] копирование\n";
 }
 
-InstantMealProduct::InstantMealProduct(InstantMealProduct&& other) noexcept
+InstantMealProduct::InstantMealProduct(InstantMealProduct&& other)
     : BaseProduct{ std::move(other) }
     , m_cookingMinutes{ other.m_cookingMinutes }
 {
@@ -39,7 +39,7 @@ InstantMealProduct& InstantMealProduct::operator=(const InstantMealProduct& othe
     return *this;
 }
 
-InstantMealProduct& InstantMealProduct::operator=(InstantMealProduct&& other) noexcept
+InstantMealProduct& InstantMealProduct::operator=(InstantMealProduct&& other)
 {
     if (this != &other)
     {
@@ -50,7 +50,7 @@ InstantMealProduct& InstantMealProduct::operator=(InstantMealProduct&& other) no
     return *this;
 }
 
-InstantMealProduct::~InstantMealProduct()
+InstantMealProduct::~InstantMealProduct() noexcept
 {
     std::cout << "[InstantMealProduct] уничтожается\n";
 }

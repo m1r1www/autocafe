@@ -1,9 +1,12 @@
-// Демонстрационная программа ЛР 4. Университетский вендинг.
+// Демонстрационная программа лабораторных работ 3–6. Университетский вендинг.
 #include "base_product.hpp"
 #include "coffee_product.hpp"
 #include "instant_meal_product.hpp"
+#include "lendable_product.hpp"
 #include "machine_operator.hpp"
 #include "snack_product.hpp"
+#include "rubles.hpp"
+#include "templates.hpp"
 #include "vending_machine.hpp"
 
 #include <array>
@@ -23,7 +26,7 @@ int main()
 #endif
     using namespace campus_vending;
 
-    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 4 ===\n";
+    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 6 ===\n";
 
     std::cout << "\n1. unique_ptr: один владелец и передача владения (ЛР 3)\n";
     {
@@ -74,6 +77,10 @@ int main()
     snack->RegisterIn(*machine);
     meal->RegisterIn(*machine);
     machine->PrintProducts();
+    if (const BaseProduct* byName = machine->FindProduct("Капучино"))
+        std::cout << "Перегрузка FindProduct(string_view): " << *byName << '\n';
+    if (const BaseProduct* byNumber = machine->FindProduct(coffee->GetInventoryNumber()))
+        std::cout << "Перегрузка FindProduct(int): " << *byNumber << '\n';
 
     std::cout << "\n4. Конструкторы: по умолчанию, копирования, перемещения\n";
     CoffeeProduct defaultCoffee;
@@ -154,6 +161,82 @@ int main()
         std::cout << "Автомат ещё существует\n";
     else
         std::cout << "После сброса последнего shared_ptr lock() вернул пустой указатель\n";
+
+
+    std::cout << "\n12. Интерфейс, множественное наследование и связывание (ЛР 5)\n";
+    LendableCoffee reusableCoffee("Капучино в возвратном стакане", 140, 3, 250, true);
+    LendableSnack reusableSnack("Батончик в возвратном контейнере", 80, 4, 50);
+
+    BaseProduct& baseReference = reusableCoffee;
+    std::cout << "Вызов через LendableCoffee: " << reusableCoffee.GetName() << '\n';
+    std::cout << "Раннее связывание через BaseProduct::GetName(): " << baseReference.GetName() << '\n';
+    std::cout << "Позднее связывание, виртуальный Describe(): " << baseReference.Describe() << '\n';
+
+    IssueToCustomer(reusableCoffee, "Студент");
+    reusableCoffee.Return();
+    IssueToCustomer(reusableSnack, "Посетитель");
+
+    BaseProduct* checkedProduct = &reusableCoffee;
+    if (dynamic_cast<ILendable*>(checkedProduct) != nullptr)
+        std::cout << "dynamic_cast: товар реализует ILendable, выдача разрешена\n";
+    else
+        std::cout << "dynamic_cast: товар не поддерживает возвратную упаковку\n";
+
+    std::cout << "\n13. Динамическое конфигурирование цены (ЛР 5)\n";
+    PriceCalculator calculator(std::make_unique<RegularPricePolicy>());
+    std::cout << "Обычная цена: " << calculator.Calculate(140) << " руб.\n";
+    calculator.SetPolicy(std::make_unique<StudentPricePolicy>());
+    std::cout << "Студенческая цена со скидкой 10%: " << calculator.Calculate(140) << " руб.\n";
+
+    std::cout << "\n14. Предметные исключения (ЛР 5)\n";
+    try
+    {
+        const int charged = SellWithPolicy(reusableCoffee, 100, calculator);
+        std::cout << "Продажа выполнена за " << charged << " руб.\n";
+    }
+    catch (const PaymentRequiredError& error)
+    {
+        std::cout << "Перехвачено исключение оплаты: " << error.what() << '\n';
+    }
+    catch (const ProductUnavailableError& error)
+    {
+        std::cout << "Перехвачено исключение наличия: " << error.what() << '\n';
+    }
+    catch (const std::exception& error)
+    {
+        std::cout << "Перехвачена стандартная ошибка: " << error.what() << '\n';
+    }
+
+    std::cout << "\n15. Статический полиморфизм (ЛР 6)\n";
+    const Rubles cupPrice{45, 50};
+    Rubles totalPrice = cupPrice * 2 + Rubles{10};
+    totalPrice += Rubles{0, 99};
+    Rubles multipliedPrice = 2 * cupPrice;
+    multipliedPrice *= 2;
+    std::cout << "Операторы +, +=, * и *=: " << cupPrice << " * 2 + 10 руб. + 0,99 руб. = "
+              << totalPrice << "; 2 * цена * 2 = " << multipliedPrice << '\n';
+    std::cout << std::boolalpha
+              << "Операторы сравнения == и <: " << (cupPrice == Rubles{45, 50})
+              << ", " << (cupPrice < totalPrice) << '\n';
+
+    std::cout << "Шаблонная функция Percent<int>: " << Percent(3, 12) << "%\n";
+    std::cout << "Шаблонная функция Percent<double>: " << Percent(1.5, 6.0) << "%\n";
+    // Percent(std::string{"3"}, std::string{"12"}); // не компилируется: string не удовлетворяет Numeric.
+
+    LendingCatalog<ILendable> allLendable;
+    LendingCatalog<LendableCoffee> coffeeCatalog;
+    LendingCatalog<LendableSnack> snackCatalog;
+    coffeeCatalog.Add(std::make_unique<LendableCoffee>("Кофе в возвратном стакане", 140, 2, 250, true));
+    snackCatalog.Add(std::make_unique<LendableSnack>("Снек в возвратном контейнере", 80, 3, 50));
+    std::cout << "Каталог кофе: " << coffeeCatalog.Size()
+              << ", доступно: " << coffeeCatalog.CountAvailable() << '\n';
+    std::cout << "Каталог снеков: " << snackCatalog.Size()
+              << ", доступно: " << snackCatalog.CountAvailable() << '\n';
+    std::cout << "Оператор [] возвращает объект конкретного типа: "
+              << coffeeCatalog[0].GetName() << '\n';
+    allLendable.TakeAll(coffeeCatalog);
+    allLendable.TakeAll(snackCatalog);
+    std::cout << "Общий каталог после шаблонного метода TakeAll<U>: " << allLendable.Size() << '\n';
 
     std::cout << "\n=== Конец программы ===\n";
     return 0;

@@ -32,7 +32,7 @@ private:
 public:
     Ingredient();
     Ingredient(std::string_view name, int capacity, int amount, int expiryDay);
-    ~Ingredient();
+    ~Ingredient() noexcept;
 
     // Проверить параметры без создания объекта и без вывода сообщений.
     [[nodiscard]] static IngredientStatus Validate(int capacity, int amount);

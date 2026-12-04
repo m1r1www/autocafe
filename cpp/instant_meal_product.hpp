@@ -15,10 +15,10 @@ public:
     InstantMealProduct(std::string_view name, int price, int stock, int cookingMinutes,
                        std::shared_ptr<ProductDetails> details = {});
     InstantMealProduct(const InstantMealProduct& other);
-    InstantMealProduct(InstantMealProduct&& other) noexcept;
+    InstantMealProduct(InstantMealProduct&& other);
     InstantMealProduct& operator=(const InstantMealProduct& other);
-    InstantMealProduct& operator=(InstantMealProduct&& other) noexcept;
-    ~InstantMealProduct() override;
+    InstantMealProduct& operator=(InstantMealProduct&& other);
+    ~InstantMealProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;
     [[nodiscard]] std::string Describe() const override;

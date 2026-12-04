@@ -54,7 +54,7 @@ VendingMachine::VendingMachine(std::string_view name, int day)
     std::cout << "  [VendingMachine] создан: " << m_name << " (состояние: " << ToString(m_state) << ")\n";
 }
 
-VendingMachine::~VendingMachine()
+VendingMachine::~VendingMachine() noexcept
 {
     std::cout << "  [VendingMachine] уничтожается: " << m_name << '\n';
 }
@@ -89,6 +89,22 @@ bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
     m_products.push_back(product);
     std::cout << "  [VendingMachine] в каталог добавлен: " << product->GetName() << '\n';
     return true;
+}
+
+const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
+        return item && item->GetName() == name;
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
+const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [inventoryNumber](const auto& item) {
+        return item && item->GetInventoryNumber() == inventoryNumber;
+    });
+    return found == m_products.end() ? nullptr : found->get();
 }
 
 bool VendingMachine::SellProduct(std::string_view name, int paid)
