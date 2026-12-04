@@ -18,7 +18,7 @@ public:
     InstantMealProduct(InstantMealProduct&& other) noexcept;
     InstantMealProduct& operator=(const InstantMealProduct& other);
     InstantMealProduct& operator=(InstantMealProduct&& other) noexcept;
-    ~InstantMealProduct() override;
+    ~InstantMealProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;
     [[nodiscard]] std::string Describe() const override;

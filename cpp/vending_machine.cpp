@@ -54,7 +54,7 @@ VendingMachine::VendingMachine(std::string_view name, int day)
     std::cout << "  [VendingMachine] создан: " << m_name << " (состояние: " << ToString(m_state) << ")\n";
 }
 
-VendingMachine::~VendingMachine()
+VendingMachine::~VendingMachine() noexcept
 {
     std::cout << "  [VendingMachine] уничтожается: " << m_name << '\n';
 }

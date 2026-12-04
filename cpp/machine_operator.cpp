@@ -19,7 +19,7 @@ MachineOperator::MachineOperator(std::string_view name, const std::shared_ptr<Ve
     std::cout << "  [MachineOperator] создан: " << m_name << '\n';
 }
 
-MachineOperator::~MachineOperator()
+MachineOperator::~MachineOperator() noexcept
 {
     std::cout << "  [MachineOperator] уничтожается: " << m_name << " (автоматы не удаляются)\n";
 }

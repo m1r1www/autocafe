@@ -20,7 +20,7 @@ public:
     CoffeeProduct(CoffeeProduct&& other) noexcept;
     CoffeeProduct& operator=(const CoffeeProduct& other);
     CoffeeProduct& operator=(CoffeeProduct&& other) noexcept;
-    ~CoffeeProduct() override;
+    ~CoffeeProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;
     [[nodiscard]] std::string Describe() const override;

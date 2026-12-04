@@ -43,7 +43,7 @@ public:
     BaseProduct(BaseProduct&& other) noexcept;
     BaseProduct& operator=(const BaseProduct& other); // проверка самоприсваивания через this
     BaseProduct& operator=(BaseProduct&& other) noexcept;
-    virtual ~BaseProduct();
+    virtual ~BaseProduct() noexcept;
 
     [[nodiscard]] virtual std::string_view GetCategory() const = 0;
     [[nodiscard]] virtual std::string Describe() const;
