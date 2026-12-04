@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
-#include <vector>
+#include <deque>
 
 namespace campus_vending
 {
@@ -33,7 +33,7 @@ template <typename T>
 class LendingCatalog
 {
 private:
-    std::vector<std::unique_ptr<T>> m_items{};
+    std::deque<std::unique_ptr<T>> m_items{};
 
 public:
     void Add(std::unique_ptr<T> item)
@@ -60,9 +60,9 @@ public:
         return *m_items.at(index);
     }
 
-    std::vector<std::unique_ptr<T>> ReleaseAll()
+    std::deque<std::unique_ptr<T>> ReleaseAll()
     {
-        std::vector<std::unique_ptr<T>> released;
+        std::deque<std::unique_ptr<T>> released;
         released.swap(m_items);
         return released;
     }

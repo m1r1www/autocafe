@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <vector>
+#include <deque>
 
 namespace campus_vending
 {
@@ -15,7 +15,7 @@ class MachineOperator
 {
 private:
     std::string m_name{};
-    std::vector<std::weak_ptr<VendingMachine>> m_machines{};
+    std::deque<std::weak_ptr<VendingMachine>> m_machines{};
 
     [[nodiscard]] bool CheckAssigned(const std::shared_ptr<VendingMachine>& machine) const;
 
