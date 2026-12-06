@@ -1,7 +1,7 @@
 namespace CampusVending;
 
 /// <summary>Абстрактный базовый класс любого товара университетского вендинга.</summary>
-public abstract class BaseProduct : IEquatable<BaseProduct>, IComparable<BaseProduct>
+public abstract class BaseProduct : IEquatable<BaseProduct>
 {
     private static int _createdCount;
 
@@ -100,11 +100,4 @@ public abstract class BaseProduct : IEquatable<BaseProduct>, IComparable<BasePro
     public override bool Equals(object? obj) => obj is BaseProduct product && Equals(product);
 
     public override int GetHashCode() => HashCode.Combine(GetType(), Name, Price, Category, GetSpecificHashCode());
-
-    // Естественный порядок каталога — по названию товара, без учёта регистра.
-    public int CompareTo(BaseProduct? other)
-    {
-        if (other is null) return 1;
-        return StringComparer.OrdinalIgnoreCase.Compare(Name, other.Name);
-    }
 }
