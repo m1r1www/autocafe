@@ -2,20 +2,24 @@
 
 #include "vending_machine.hpp"
 
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
-#include <deque>
 
 namespace campus_vending
 {
+
+inline constexpr std::size_t MAX_MACHINES = 8; // сколько автоматов можно закрепить за одним оператором
 
 // Оператор агрегирует автоматы: хранит слабые ссылки и не владеет ими.
 class MachineOperator
 {
 private:
     std::string m_name{};
-    std::deque<std::weak_ptr<VendingMachine>> m_machines{};
+    std::array<std::weak_ptr<VendingMachine>, MAX_MACHINES> m_machines{};
+    std::size_t m_machineCount{ 0 };
 
     [[nodiscard]] bool CheckAssigned(const std::shared_ptr<VendingMachine>& machine) const;
 
