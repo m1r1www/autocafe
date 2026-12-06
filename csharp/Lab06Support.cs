@@ -14,26 +14,64 @@ public static class StaticPolymorphism
     }
 }
 
-/// <summary>Каталог товаров с возвратной упаковкой.</summary>
+/// <summary>Каталог товаров с возвратной упаковкой. Товары лежат в массиве фиксированного размера.</summary>
 public sealed class LendingCatalog<T> where T : ILendable
 {
-    private readonly List<T> _items = new();
+    private const int Capacity = 16;
 
-    public void Add(T item) => _items.Add(item);
-    public T this[int index] => _items[index];
-    public int Count => _items.Count;
-    public int CountAvailable => _items.Count(item => item.IsAvailable);
+    private readonly T[] _items = new T[Capacity];
+    private int _count;
 
-    public List<T> ReleaseAll()
+    public void Add(T item)
     {
-        var released = new List<T>(_items);
-        _items.Clear();
+        if (_count == Capacity) throw new InvalidOperationException("Каталог заполнен.");
+
+        _items[_count] = item;
+        _count++;
+    }
+
+    public T this[int index]
+    {
+        get
+        {
+            if (index < 0 || index >= _count) throw new ArgumentOutOfRangeException(nameof(index));
+            return _items[index];
+        }
+    }
+
+    public int Count => _count;
+
+    public int CountAvailable
+    {
+        get
+        {
+            int available = 0;
+            for (int i = 0; i < _count; i++)
+            {
+                if (_items[i].IsAvailable) available++;
+            }
+            return available;
+        }
+    }
+
+    // Передаёт товары вызывающему и оставляет каталог пустым.
+    public T[] ReleaseAll()
+    {
+        T[] released = new T[_count];
+        for (int i = 0; i < _count; i++)
+        {
+            released[i] = _items[i];
+            _items[i] = default!;
+        }
+        _count = 0;
         return released;
     }
 
     // Обобщённый метод имеет собственный параметр U и ограничение U : T.
     public void TakeAll<U>(LendingCatalog<U> other) where U : T
     {
-        _items.AddRange(other.ReleaseAll().Cast<T>());
+        if (_count + other.Count > Capacity) throw new InvalidOperationException("В каталоге не хватает места.");
+
+        foreach (U item in other.ReleaseAll()) Add(item);
     }
 }
