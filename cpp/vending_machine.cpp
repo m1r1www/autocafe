@@ -1,7 +1,6 @@
 #include "vending_machine.hpp"
 #include "base_product.hpp"
 
-#include <algorithm>
 #include <iostream>
 
 namespace campus_vending
@@ -57,18 +56,59 @@ VendingMachine::VendingMachine(std::string_view name, int day)
 VendingMachine::~VendingMachine() noexcept
 {
     std::cout << "  [VendingMachine] уничтожается: " << m_name << '\n';
+
+    // Массив уничтожил бы элементы с конца; освобождаем их в порядке добавления.
+    for (auto& product : m_products)
+    {
+        product.reset();
+    }
+    for (auto& ingredient : m_ingredients)
+    {
+        ingredient.reset();
+    }
 }
 
-std::deque<Ingredient>::const_iterator VendingMachine::FindIngredient(std::string_view name) const
+const Ingredient* VendingMachine::FindIngredient(std::string_view name) const
 {
-    return std::find_if(m_ingredients.cbegin(), m_ingredients.cend(),
-                        [name](const Ingredient& item) { return item.GetName() == name; });
+    for (std::size_t i = 0; i < m_ingredientCount; ++i)
+    {
+        if (m_ingredients[i]->GetName() == name) return m_ingredients[i].get();
+    }
+    return nullptr;
 }
 
-std::deque<Ingredient>::iterator VendingMachine::FindMutable(std::string_view name)
+Ingredient* VendingMachine::FindMutable(std::string_view name)
 {
-    return std::find_if(m_ingredients.begin(), m_ingredients.end(),
-                        [name](const Ingredient& item) { return item.GetName() == name; });
+    for (std::size_t i = 0; i < m_ingredientCount; ++i)
+    {
+        if (m_ingredients[i]->GetName() == name) return m_ingredients[i].get();
+    }
+    return nullptr;
+}
+
+// Товар по названию; указатель на объект не меняется, пока товар лежит в каталоге.
+BaseProduct* VendingMachine::LocateProduct(std::string_view name) const
+{
+    for (std::size_t i = 0; i < m_productCount; ++i)
+    {
+        if (m_products[i]->GetName() == name) return m_products[i].get();
+    }
+    return nullptr;
+}
+
+// Журнал хранит последние MAX_JOURNAL_ENTRIES записей: при переполнении самая старая вытесняется.
+void VendingMachine::AddJournalEntry(std::string entry)
+{
+    if (m_journalCount == m_journal.size())
+    {
+        for (std::size_t i = 1; i < m_journalCount; ++i)
+        {
+            m_journal[i - 1] = std::move(m_journal[i]);
+        }
+        --m_journalCount;
+    }
+    m_journal[m_journalCount] = std::move(entry);
+    ++m_journalCount;
 }
 
 
@@ -78,33 +118,37 @@ bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
     {
         return false;
     }
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [&](const auto& item) {
-        return item && item->GetInventoryNumber() == product->GetInventoryNumber();
-    });
-    if (found != m_products.end())
+    for (std::size_t i = 0; i < m_productCount; ++i)
     {
-        std::cout << "  [VendingMachine] товар уже есть в каталоге: " << product->GetName() << '\n';
+        if (m_products[i]->GetInventoryNumber() == product->GetInventoryNumber())
+        {
+            std::cout << "  [VendingMachine] товар уже есть в каталоге: " << product->GetName() << '\n';
+            return false;
+        }
+    }
+    if (m_productCount == m_products.size())
+    {
+        std::cout << "  [VendingMachine] ОТКАЗ: каталог заполнен, товар не добавлен: " << product->GetName() << '\n';
         return false;
     }
-    m_products.push_back(product);
+    m_products[m_productCount] = product;
+    ++m_productCount;
     std::cout << "  [VendingMachine] в каталог добавлен: " << product->GetName() << '\n';
     return true;
 }
 
 const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
 {
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
-        return item && item->GetName() == name;
-    });
-    return found == m_products.end() ? nullptr : found->get();
+    return LocateProduct(name);
 }
 
 const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
 {
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [inventoryNumber](const auto& item) {
-        return item && item->GetInventoryNumber() == inventoryNumber;
-    });
-    return found == m_products.end() ? nullptr : found->get();
+    for (std::size_t i = 0; i < m_productCount; ++i)
+    {
+        if (m_products[i]->GetInventoryNumber() == inventoryNumber) return m_products[i].get();
+    }
+    return nullptr;
 }
 
 bool VendingMachine::SellProduct(std::string_view name, int paid)
@@ -115,16 +159,14 @@ bool VendingMachine::SellProduct(std::string_view name, int paid)
         return false;
     }
 
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
-        return item && item->GetName() == name;
-    });
-    if (found == m_products.end() || (*found)->GetStock() <= 0)
+    BaseProduct* product = LocateProduct(name);
+    if (product == nullptr || product->GetStock() <= 0)
     {
         std::cout << "  [VendingMachine] ОТКАЗ: товар отсутствует или закончился: " << name << '\n';
         return false;
     }
 
-    const int price = (*found)->GetPrice();
+    const int price = product->GetPrice();
     if (paid < price)
     {
         std::cout << "  [VendingMachine] ОТКАЗ: недостаточно денег, цена " << price << ", внесено " << paid << '\n';
@@ -140,24 +182,24 @@ bool VendingMachine::SellProduct(std::string_view name, int paid)
     }
 
     // Списываем товар и деньги только после всех проверок.
-    if (!(*found)->SellOne())
+    if (!product->SellOne())
     {
         return false;
     }
     m_changeBox -= change;
     m_revenue += price;
-    m_journal.push_back("товар «" + std::string(name) + "» выдан за " + std::to_string(price) +
-                        " руб., сдача " + std::to_string(change) + " руб.");
+    AddJournalEntry("товар «" + std::string(name) + "» выдан за " + std::to_string(price) +
+                    " руб., сдача " + std::to_string(change) + " руб.");
     std::cout << "  [VendingMachine] выдан товар: " << name << ", сдача " << change << " руб.\n";
     return true;
 }
 
 void VendingMachine::PrintProducts() const
 {
-    std::cout << "  Каталог товаров (" << m_products.size() << "):\n";
-    for (const auto& product : m_products)
+    std::cout << "  Каталог товаров (" << m_productCount << "):\n";
+    for (std::size_t i = 0; i < m_productCount; ++i)
     {
-        if (product) std::cout << "    - " << product->Describe() << '\n';
+        std::cout << "    - " << m_products[i]->Describe() << '\n';
     }
 }
 
@@ -170,8 +212,8 @@ OrderResult VendingMachine::Reject(std::string_view drinkName, int price, OrderR
     }
 
     std::cout << "  [VendingMachine] ОТКАЗ: " << reason << '\n';
-    m_journal.push_back("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
-                        " руб. — ОТМЕНЁН (" + reason + ")");
+    AddJournalEntry("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
+                    " руб. — ОТМЕНЁН (" + reason + ")");
     return result;
 }
 
@@ -183,7 +225,7 @@ bool VendingMachine::LoadIngredient(std::string_view name, int capacity, int amo
         return false;
     }
 
-    if (FindIngredient(name) != m_ingredients.cend())
+    if (FindIngredient(name) != nullptr)
     {
         std::cout << "  [VendingMachine] ОТКАЗ: ингредиент '" << name << "' уже загружен\n";
         return false;
@@ -195,8 +237,15 @@ bool VendingMachine::LoadIngredient(std::string_view name, int capacity, int amo
         return false;
     }
 
-    // Объект создаётся на месте и принадлежит автомату (композиция).
-    m_ingredients.emplace_back(name, capacity, amount, expiryDay);
+    if (m_ingredientCount == m_ingredients.size())
+    {
+        std::cout << "  [VendingMachine] ОТКАЗ: все " << m_ingredients.size() << " отсеков для ингредиентов заняты\n";
+        return false;
+    }
+
+    // Объект создаётся и принадлежит автомату (композиция).
+    m_ingredients[m_ingredientCount] = std::make_unique<Ingredient>(name, capacity, amount, expiryDay);
+    ++m_ingredientCount;
     return true;
 }
 
@@ -208,8 +257,8 @@ bool VendingMachine::Restock(std::string_view name, int amount)
         return false;
     }
 
-    auto ingredient = FindMutable(name);
-    if (ingredient == m_ingredients.end())
+    Ingredient* ingredient = FindMutable(name);
+    if (ingredient == nullptr)
     {
         std::cout << "  [VendingMachine] ОТКАЗ: ингредиент '" << name << "' не найден\n";
         return false;
@@ -302,24 +351,25 @@ OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe&
         return Reject(drinkName, price, OrderResult::eMachineNotWorking, ToString(m_state));
     }
 
-    if (price <= 0 || paid < 0 || recipe.empty())
+    if (price <= 0 || paid < 0 || recipe.Size() == 0)
     {
         return Reject(drinkName, price, OrderResult::eInvalidOrder);
     }
 
-    for (const auto& [ingredientName, amount] : recipe)
+    for (std::size_t i = 0; i < recipe.Size(); ++i)
     {
-        if (amount <= 0)
+        if (recipe[i].amount <= 0)
         {
-            return Reject(drinkName, price, OrderResult::eInvalidOrder, ingredientName);
+            return Reject(drinkName, price, OrderResult::eInvalidOrder, recipe[i].ingredient);
         }
     }
 
     // Сначала проверяем всё, и только потом списываем (при неуспехе списания нет).
-    for (const auto& [ingredientName, amount] : recipe)
+    for (std::size_t i = 0; i < recipe.Size(); ++i)
     {
-        const auto ingredient = FindIngredient(ingredientName);
-        if (ingredient == m_ingredients.cend())
+        const std::string& ingredientName = recipe[i].ingredient;
+        const Ingredient* ingredient = FindIngredient(ingredientName);
+        if (ingredient == nullptr)
         {
             return Reject(drinkName, price, OrderResult::eIngredientMissing, ingredientName);
         }
@@ -327,7 +377,7 @@ OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe&
         {
             return Reject(drinkName, price, OrderResult::eIngredientExpired, ingredientName);
         }
-        if (!ingredient->CanProvide(amount, m_day))
+        if (!ingredient->CanProvide(recipe[i].amount, m_day))
         {
             return Reject(drinkName, price, OrderResult::eIngredientShortage, ingredientName);
         }
@@ -351,17 +401,17 @@ OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe&
     }
 
     std::cout << "  [VendingMachine] приготовление...\n";
-    for (const auto& [ingredientName, amount] : recipe)
+    for (std::size_t i = 0; i < recipe.Size(); ++i)
     {
-        auto ingredient = FindMutable(ingredientName);
-        if (ingredient != m_ingredients.end()) ingredient->Consume(amount, m_day);
+        Ingredient* ingredient = FindMutable(recipe[i].ingredient);
+        if (ingredient != nullptr) ingredient->Consume(recipe[i].amount, m_day);
     }
 
     --m_cups;
     m_changeBox -= change;
     m_revenue += price;
-    m_journal.push_back("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
-                        " руб. — ВЫДАН (сдача " + std::to_string(change) + ")");
+    AddJournalEntry("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
+                    " руб. — ВЫДАН (сдача " + std::to_string(change) + ")");
 
     std::cout << "  [VendingMachine] напиток выдан, сдача " << change << '\n';
     return OrderResult::eOk;
@@ -371,18 +421,18 @@ void VendingMachine::PrintState() const
 {
     std::cout << "  Автомат '" << m_name << "': состояние: " << ToString(m_state) << ", день " << m_day << ", стаканов "
               << m_cups << ", размен " << m_changeBox << ", выручка " << m_revenue << '\n';
-    for (const auto& ingredient : m_ingredients)
+    for (std::size_t i = 0; i < m_ingredientCount; ++i)
     {
-        ingredient.Print(m_day);
+        m_ingredients[i]->Print(m_day);
     }
 }
 
 void VendingMachine::PrintJournal() const
 {
-    std::cout << "  Журнал продаж (" << m_journal.size() << " зап.):\n";
-    for (const auto& line : m_journal)
+    std::cout << "  Журнал продаж (" << m_journalCount << " зап.):\n";
+    for (std::size_t i = 0; i < m_journalCount; ++i)
     {
-        std::cout << "    " << line << '\n';
+        std::cout << "    " << m_journal[i] << '\n';
     }
 }
 
