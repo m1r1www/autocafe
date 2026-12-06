@@ -82,7 +82,9 @@ public static class Lab07Demonstration
         Console.WriteLine($"Минимальная цена: {catalog.Min(item => item.Price)} руб.");
         Console.WriteLine($"Максимальная цена: {catalog.Max(item => item.Price)} руб.");
         Console.WriteLine($"Есть товар с названием «Капучино»: {catalog.Any(item => item.Name == "Капучино")}");
-        Console.WriteLine($"Индекс первого товара дороже 100 руб.: {catalog.FindIndex(item => item.Price > 100)}");
+        Console.WriteLine($"Индекс первого товара: {catalog.IndexOf(products[0])}");
+        Console.WriteLine($"Find — первый товар дороже 100 руб.: {catalog.Find(item => item.Price > 100)?.Name ?? "не найден"}");
+        Console.WriteLine($"FindIndex — индекс товара дороже 100 руб.: {catalog.FindIndex(item => item.Price > 100)}");
         Console.WriteLine($"Содержит первый товар: {catalog.Contains(products[0])}");
         Console.WriteLine($"Поиск снека: {catalog.FirstOrDefault(item => item.Category == "перекус")?.Name ?? "не найден"}");
 
