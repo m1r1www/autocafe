@@ -7,7 +7,7 @@ internal static class Program
     private static void Main()
     {
         OutputEncoding = System.Text.Encoding.UTF8;
-        WriteLine("=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 7 (C#) ===");
+        WriteLine("=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 4 (C#) ===");
 
         WriteLine("\n1. Абстрактный класс, наследники и полиморфизм");
         var machine = new VendingCatalog("Вендинг в корпусе Б");
@@ -42,7 +42,7 @@ internal static class Program
         WriteLine("IndexOf: " + label.IndexOf("батончик", StringComparison.OrdinalIgnoreCase));
         WriteLine("Substring: " + label.Substring(0, label.IndexOf(" / ", StringComparison.Ordinal)));
         WriteLine("Сравнение строк: " + (string.Compare(coffee.Name, "Капучино", StringComparison.Ordinal) == 0));
-        coffee.SetPrice(135).SetPrice(140);
+        coffee.SetPrice(135).SetPrice(140); // метод возвращает this
         var sameCoffee = new CoffeeProduct("Капучино", 140, 8, 250, true);
         var differentCoffee = new CoffeeProduct("Капучино", 140, 8, 300, true);
         WriteLine("Одинаковые характеристики: " + coffee.Equals(sameCoffee));
@@ -50,27 +50,25 @@ internal static class Program
         WriteLine("HashCode: " + coffee.GetHashCode());
         WriteLine("Создано товаров: " + BaseProduct.CreatedCount);
 
-        Lab07Demonstration.Run(new BaseProduct[] { coffee, snack, meal });
-
         WriteLine("\n5. Продажа товаров через автомат");
         var operatorOnDuty = new MachineOperator("Дежурный оператор", machine);
         operatorOnDuty.AddCoffee(20);
         operatorOnDuty.AddChange(500);
         operatorOnDuty.StartMachine();
-        operatorOnDuty.AddCoffee(5);
-        operatorOnDuty.AddChange(100);
-        operatorOnDuty.StartMachine();
+        operatorOnDuty.AddCoffee(5);  // отказ: пополнение разрешено только при выключенном автомате
+        operatorOnDuty.AddChange(100); // отказ: размен пополняется только при выключенном автомате
+        operatorOnDuty.StartMachine(); // отказ: автомат уже работает
         machine.MakeCoffee();
-        machine.SellProduct("Капучино", 50);
-        machine.SellProduct("Капучино", 700);
-        machine.SellProduct("Капучино", 150);
-        machine.SellProduct("Шоколадный батончик", 100);
-        machine.SellProduct("Лапша быстрого приготовления", 120);
+        machine.SellProduct("Капучино", 50);  // отказ: недостаточно денег
+        machine.SellProduct("Капучино", 700); // отказ: недостаточно размена
+        machine.SellProduct("Капучино", 150); // цена 140 руб., сдача 10 руб.
+        machine.SellProduct("Шоколадный батончик", 100); // цена 75 руб., сдача 25 руб.
+        machine.SellProduct("Лапша быстрого приготовления", 120); // цена 110 руб., сдача 10 руб.
         machine.PrintProducts();
         machine.PrintJournal();
         WriteLine(machine);
         operatorOnDuty.StopMachine();
-        operatorOnDuty.StopMachine();
+        operatorOnDuty.StopMachine(); // отказ: автомат уже выключен
 
         WriteLine("\n=== Конец программы ===");
     }
