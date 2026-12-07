@@ -30,20 +30,20 @@ public static class Lab07Demonstration
         public Rubles Calculate(int days) => _policy(days);
     }
 
-    public static void Run(BaseProduct[] products)
+    public static void Run(BaseProduct[] products, VendingMachine machine)
     {
-        Console.WriteLine("\n=== ЛАБОРАТОРНАЯ РАБОТА 7 (C#) ===");
+        Console.WriteLine("\n--- Коллекции, LINQ и лямбда-выражения (ЛР 7) ---");
 
-        Console.WriteLine("\n1. Массивы и Span<T>");
+        Console.WriteLine("\n6. Массивы и Span<T>");
         Console.WriteLine("Дневные ставки: " + string.Join(", ", DailyFine));
         PrintSpan(DailyFine.AsSpan(0, 2));
 
-        Console.WriteLine("\n2. List<BaseProduct> и полиморфизм");
+        Console.WriteLine("\n7. List<BaseProduct> и полиморфизм");
         var catalog = new List<BaseProduct>(products);
         foreach (BaseProduct product in catalog)
             Console.WriteLine(product.Describe());
 
-        Console.WriteLine("\n3. LinkedList<string> — очередь покупателей");
+        Console.WriteLine("\n8. LinkedList<string> — очередь покупателей");
         var waitlist = new LinkedList<string>(new[] { "Иванов", "Петров", "Сидорова" });
         Console.WriteLine("Очередь: " + string.Join(", ", waitlist));
         waitlist.AddLast("Кузнецов");
@@ -51,7 +51,7 @@ public static class Lab07Demonstration
         waitlist.RemoveFirst();
         Console.WriteLine($"Обслужен: {first}; осталось: {string.Join(", ", waitlist)}");
 
-        Console.WriteLine("\n4. SortedDictionary<string, Rubles> — задолженности");
+        Console.WriteLine("\n9. SortedDictionary<string, Rubles> — задолженности");
         var debts = new SortedDictionary<string, Rubles>
         {
             ["Петров"] = new Rubles(120),
@@ -62,7 +62,7 @@ public static class Lab07Demonstration
         foreach (var debt in debts)
             Console.WriteLine($"{debt.Key}: {debt.Value}");
 
-        Console.WriteLine("\n5. Поиск, минимумы и максимумы");
+        Console.WriteLine("\n10. Поиск, минимумы и максимумы");
         BaseProduct cheapest = catalog.MinBy(item => item.Price)!;
         BaseProduct mostExpensive = catalog.MaxBy(item => item.Price)!;
         Console.WriteLine($"Min: {catalog.Min(item => item.Price)} руб.; {cheapest.Name}");
@@ -74,7 +74,7 @@ public static class Lab07Demonstration
         Console.WriteLine($"FirstOrDefault (перекус): {catalog.FirstOrDefault(item => item.Category == "перекус")?.Name ?? "не найден"}");
         Console.WriteLine($"Any (Капучино): {catalog.Any(item => item.Name == "Капучино")}");
 
-        Console.WriteLine("\n6. Копирование, фильтрация, удаление и сортировка");
+        Console.WriteLine("\n11. Копирование, фильтрация, удаление и сортировка");
         List<BaseProduct> copy = catalog.ToList();
         List<BaseProduct> expensive = catalog.Where(item => item.Price >= 100).ToList();
         Console.WriteLine("ToList: создана копия из " + copy.Count + " товаров");
@@ -88,7 +88,7 @@ public static class Lab07Demonstration
         string[] labels = catalog.Select(item => $"{item.Name}: {item.Price} руб.").ToArray();
         Console.WriteLine("Select: " + string.Join("; ", labels));
 
-        Console.WriteLine("\n7. Варианты оплаты: record и switch");
+        Console.WriteLine("\n12. Варианты оплаты: record и switch");
         Payment[] payments =
         {
             new CashPayment(new Rubles(120)),
@@ -98,7 +98,7 @@ public static class Lab07Demonstration
         foreach (Payment payment in payments)
             Console.WriteLine(DescribePayment(payment));
 
-        Console.WriteLine("\n8. Func<int, Rubles> в поле");
+        Console.WriteLine("\n13. Func<int, Rubles> в поле");
         var calculator = new FineCalculator(days => new Rubles(10) * days);
         Console.WriteLine("Обычный тариф, 12 дней: " + calculator.Calculate(12));
         calculator.SetPolicy(days =>
@@ -109,13 +109,17 @@ public static class Lab07Demonstration
         Console.WriteLine("Льготный тариф, 12 дней: " + calculator.Calculate(12));
         Console.WriteLine("Льготный тариф, 40 дней: " + calculator.Calculate(40));
 
-        Console.WriteLine("\n9. Захват переменной лямбда-выражением");
+        Console.WriteLine("\n14. Захват переменной лямбда-выражением");
         int limit = 1;
-        Func<BaseProduct, bool> isExpensive = item => item.Price > limit;
+        Func<BaseProduct, bool> isExpensive = item => item.Price > limit; // лямбда захватывает саму переменную
+        Console.WriteLine($"limit = {limit}, дорогих товаров: {catalog.Count(isExpensive)}");
         limit = 100;
-        Console.WriteLine($"После изменения limit = {limit}, дорогих товаров: {catalog.Count(isExpensive)}");
+        Console.WriteLine($"limit = {limit}, дорогих товаров: {catalog.Count(isExpensive)} (лямбда видит новое значение)");
+        // В Java такая лямбда не скомпилировалась бы: захватывать можно только «эффективно финальные» переменные.
+        Console.WriteLine($"Неявный захват this в методе класса: за 150 руб. можно купить {machine.CountAffordable(150)} " +
+                          $"товара при размене {machine.ChangeBox} руб.");
 
-        Console.WriteLine("\n10. Замена обобщённой лямбды обобщённым методом");
+        Console.WriteLine("\n15. Замена обобщённой лямбды обобщённым методом");
         PrintItems(catalog);
         PrintItems(waitlist);
     }
