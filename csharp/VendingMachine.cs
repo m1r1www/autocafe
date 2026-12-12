@@ -3,9 +3,16 @@ namespace CampusVending;
 /// <summary>Автомат с каталогом напитков, снеков и готовых блюд.</summary>
 public sealed class VendingMachine
 {
-    private readonly List<BaseProduct> _products = new();
+    // Коллекции не используются: данные лежат в массивах фиксированного размера,
+    // а число занятых элементов хранится в отдельных счётчиках.
+    private const int MaxProducts = 32;
+    private const int MaxJournalEntries = 64;
+
+    private readonly BaseProduct[] _products = new BaseProduct[MaxProducts];
+    private int _productCount;
     private readonly Ingredient _coffee;
-    private readonly List<string> _journal = new();
+    private readonly string[] _journal = new string[MaxJournalEntries];
+    private int _journalCount;
 
     public string Name { get; }
     public bool IsWorking { get; private set; }
@@ -23,13 +30,35 @@ public sealed class VendingMachine
     public void AddProduct(BaseProduct product)
     {
         ArgumentNullException.ThrowIfNull(product);
-        if (_products.Any(item => item.InventoryNumber == product.InventoryNumber))
+        for (int i = 0; i < _productCount; i++)
         {
-            Console.WriteLine($"[VendingMachine] товар уже добавлен: {product.Name}");
+            if (_products[i].InventoryNumber == product.InventoryNumber)
+            {
+                Console.WriteLine($"[VendingMachine] товар уже добавлен: {product.Name}");
+                return;
+            }
+        }
+        if (_productCount == _products.Length)
+        {
+            Console.WriteLine($"[VendingMachine] ОТКАЗ: каталог заполнен, товар не добавлен: {product.Name}");
             return;
         }
-        _products.Add(product);
+        _products[_productCount] = product;
+        _productCount++;
         Console.WriteLine($"[VendingMachine] в каталог добавлен: {product.Name}");
+    }
+
+    // Перегрузка: поиск товара по названию или по инвентарному номеру.
+    // Используется точное сравнение, как и при продаже товара.
+    public BaseProduct? FindProduct(string name) => FindByName(name);
+
+    public BaseProduct? FindProduct(int inventoryNumber)
+    {
+        for (int i = 0; i < _productCount; i++)
+        {
+            if (_products[i].InventoryNumber == inventoryNumber) return _products[i];
+        }
+        return null;
     }
 
     public bool SellProduct(string name, int paid)
@@ -40,7 +69,7 @@ public sealed class VendingMachine
             return false;
         }
 
-        BaseProduct? product = _products.FirstOrDefault(item => item.Name == name);
+        BaseProduct? product = FindByName(name);
         if (product is null || product.Stock <= 0)
         {
             Console.WriteLine($"[VendingMachine] ОТКАЗ: товар отсутствует или закончился: {name}");
@@ -59,16 +88,14 @@ public sealed class VendingMachine
             return false;
         }
 
-        // Списываем товар и деньги только после всех проверок.
         if (!product.SellOne()) return false;
         ChangeBox -= change;
         Revenue += product.Price;
-        _journal.Add($"{product.Name} — {product.Price} руб., сдача {change} руб.");
+        AddJournalEntry($"{product.Name} — {product.Price} руб., сдача {change} руб.");
         Console.WriteLine($"[VendingMachine] выдан товар: {product.Name}, сдача {change} руб.");
         return true;
     }
 
-    // Запасы и размен пополняются только при выключенном автомате.
     internal bool AddChange(int amount)
     {
         if (IsWorking)
@@ -81,17 +108,39 @@ public sealed class VendingMachine
         return true;
     }
 
+    // Поиск по названию: точное сравнение, как и при продаже товара.
+    private BaseProduct? FindByName(string name)
+    {
+        for (int i = 0; i < _productCount; i++)
+        {
+            if (StringComparer.Ordinal.Equals(_products[i].Name, name)) return _products[i];
+        }
+        return null;
+    }
+
+    // Журнал хранит последние MaxJournalEntries записей: при переполнении самая старая вытесняется.
+    private void AddJournalEntry(string entry)
+    {
+        if (_journalCount == _journal.Length)
+        {
+            for (int i = 1; i < _journalCount; i++) _journal[i - 1] = _journal[i];
+            _journalCount--;
+        }
+        _journal[_journalCount] = entry;
+        _journalCount++;
+    }
+
     public void PrintProducts()
     {
         Console.WriteLine($"Каталог автомата «{Name}»:");
-        foreach (BaseProduct product in _products)
-            Console.WriteLine("  - " + product.Describe());
+        for (int i = 0; i < _productCount; i++)
+            Console.WriteLine("  - " + _products[i].Describe());
     }
 
     public void PrintJournal()
     {
         Console.WriteLine("Журнал продаж:");
-        foreach (string entry in _journal) Console.WriteLine("  " + entry);
+        for (int i = 0; i < _journalCount; i++) Console.WriteLine("  " + _journal[i]);
         Console.WriteLine($"Выручка: {Revenue} руб.");
     }
 
@@ -144,5 +193,5 @@ public sealed class VendingMachine
     }
 
     public override string ToString() =>
-        $"Автомат «{Name}»: {(IsWorking ? "работает" : "выключен")}, товаров: {_products.Count}, {_coffee}, размен: {ChangeBox} руб., выручка: {Revenue} руб.";
+        $"Автомат «{Name}»: {(IsWorking ? "работает" : "выключен")}, товаров: {_productCount}, {_coffee}, размен: {ChangeBox} руб., выручка: {Revenue} руб.";
 }
