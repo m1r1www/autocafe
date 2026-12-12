@@ -137,6 +137,20 @@ bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
     return true;
 }
 
+const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
+{
+    return LocateProduct(name);
+}
+
+const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
+{
+    for (std::size_t i = 0; i < m_productCount; ++i)
+    {
+        if (m_products[i]->GetInventoryNumber() == inventoryNumber) return m_products[i].get();
+    }
+    return nullptr;
+}
+
 bool VendingMachine::SellProduct(std::string_view name, int paid)
 {
     if (m_state != MachineState::eWorking)

@@ -15,9 +15,9 @@ public:
     SnackProduct(std::string_view name, int price, int stock, int weightGrams,
                  std::shared_ptr<ProductDetails> details = {});
     SnackProduct(const SnackProduct& other);
-    SnackProduct(SnackProduct&& other) noexcept;
+    SnackProduct(SnackProduct&& other);
     SnackProduct& operator=(const SnackProduct& other);
-    SnackProduct& operator=(SnackProduct&& other) noexcept;
+    SnackProduct& operator=(SnackProduct&& other);
     ~SnackProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;

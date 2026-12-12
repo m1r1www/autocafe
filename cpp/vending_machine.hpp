@@ -132,6 +132,8 @@ public:
 
     // Каталог готовых товаров: напитки, снеки и блюда быстрого приготовления.
     bool AddProduct(const std::shared_ptr<BaseProduct>& product);
+    [[nodiscard]] const BaseProduct* FindProduct(std::string_view name) const;
+    [[nodiscard]] const BaseProduct* FindProduct(int inventoryNumber) const;
     bool SellProduct(std::string_view name, int paid);
     void PrintProducts() const;
 

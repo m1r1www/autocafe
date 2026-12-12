@@ -37,7 +37,7 @@ CoffeeProduct::CoffeeProduct(const CoffeeProduct& other, ShallowCopyTag tag)
     std::cout << "[CoffeeProduct] поверхностное копирование\n";
 }
 
-CoffeeProduct::CoffeeProduct(CoffeeProduct&& other) noexcept
+CoffeeProduct::CoffeeProduct(CoffeeProduct&& other)
     : BaseProduct{ std::move(other) }
     , m_volumeMl{ other.m_volumeMl }
     , m_hasMilk{ other.m_hasMilk }
@@ -57,7 +57,7 @@ CoffeeProduct& CoffeeProduct::operator=(const CoffeeProduct& other)
     return *this;
 }
 
-CoffeeProduct& CoffeeProduct::operator=(CoffeeProduct&& other) noexcept
+CoffeeProduct& CoffeeProduct::operator=(CoffeeProduct&& other)
 {
     if (this != &other)
     {

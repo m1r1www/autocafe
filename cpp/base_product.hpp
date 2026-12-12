@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -12,7 +13,7 @@ class VendingMachine;
 // Общие сведения о товаре. Несколько товаров могут ссылаться на один объект деталей.
 struct ProductDetails
 {
-    std::string description{};
+    std::string description{ "Описание отсутствует" };
 };
 
 struct ShallowCopyTag {};
@@ -40,9 +41,9 @@ public:
                 std::shared_ptr<ProductDetails> details = {});
     BaseProduct(const BaseProduct& other);            // глубокое копирование деталей
     BaseProduct(const BaseProduct& other, ShallowCopyTag); // поверхностное копирование shared_ptr
-    BaseProduct(BaseProduct&& other) noexcept;
+    BaseProduct(BaseProduct&& other);
     BaseProduct& operator=(const BaseProduct& other); // проверка самоприсваивания через this
-    BaseProduct& operator=(BaseProduct&& other) noexcept;
+    BaseProduct& operator=(BaseProduct&& other);
     virtual ~BaseProduct() noexcept;
 
     [[nodiscard]] virtual std::string_view GetCategory() const = 0;
@@ -63,5 +64,11 @@ public:
 
     [[nodiscard]] static int GetCreatedCount();
 };
+
+// Оператор свободный: он принимает абстрактный BaseProduct и вызывает виртуальный Describe().
+inline std::ostream& operator<<(std::ostream& out, const BaseProduct& product)
+{
+    return out << product.Describe();
+}
 
 } // namespace campus_vending

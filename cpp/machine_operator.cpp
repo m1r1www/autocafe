@@ -8,19 +8,19 @@ namespace campus_vending
 MachineOperator::MachineOperator(std::string_view name)
     : m_name{ name }
 {
-    std::cout << "  [MachineOperator] создан: " << m_name << " (автоматов нет)\n";
+    std::cout << "[MachineOperator] создан: " << m_name << " (автоматов нет)\n";
 }
 
 MachineOperator::MachineOperator(std::string_view name, const std::shared_ptr<VendingMachine>& machine)
     : m_name{ name }
 {
+    std::cout << "[MachineOperator] создан: " << m_name << '\n';
     Assign(machine);
-    std::cout << "  [MachineOperator] создан: " << m_name << '\n';
 }
 
 MachineOperator::~MachineOperator() noexcept
 {
-    std::cout << "  [MachineOperator] уничтожается: " << m_name << " (автоматы не удаляются)\n";
+    std::cout << "[MachineOperator] уничтожается: " << m_name << " (автоматы не удаляются)\n";
 }
 
 bool MachineOperator::IsAssigned(const std::shared_ptr<VendingMachine>& machine) const
@@ -39,7 +39,7 @@ bool MachineOperator::CheckAssigned(const std::shared_ptr<VendingMachine>& machi
 {
     if (!IsAssigned(machine))
     {
-        std::cout << "  [MachineOperator] ОТКАЗ: автомат не закреплён за оператором " << m_name << '\n';
+        std::cout << "[MachineOperator] ОТКАЗ: автомат не закреплён за оператором " << m_name << '\n';
         return false;
     }
     return true;
@@ -57,7 +57,7 @@ bool MachineOperator::Assign(const std::shared_ptr<VendingMachine>& machine)
 
     m_machines[m_machineCount] = machine;
     ++m_machineCount;
-    std::cout << "  [MachineOperator] " << m_name << " закреплён за автоматом '" << machine->GetName() << "'\n";
+    std::cout << "[MachineOperator] " << m_name << " закреплён за автоматом '" << machine->GetName() << "'\n";
     return true;
 }
 
