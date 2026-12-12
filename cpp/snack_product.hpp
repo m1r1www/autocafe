@@ -18,7 +18,7 @@ public:
     SnackProduct(SnackProduct&& other) noexcept;
     SnackProduct& operator=(const SnackProduct& other);
     SnackProduct& operator=(SnackProduct&& other) noexcept;
-    ~SnackProduct() override;
+    ~SnackProduct() noexcept override;
 
     [[nodiscard]] std::string_view GetCategory() const override;
     [[nodiscard]] std::string Describe() const override;

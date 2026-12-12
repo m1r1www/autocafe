@@ -2,6 +2,7 @@
 #include "base_product.hpp"
 #include "coffee_product.hpp"
 #include "instant_meal_product.hpp"
+#include "lendable_product.hpp"
 #include "machine_operator.hpp"
 #include "snack_product.hpp"
 #include "vending_machine.hpp"
@@ -154,6 +155,51 @@ int main()
         std::cout << "Автомат ещё существует\n";
     else
         std::cout << "После сброса последнего shared_ptr lock() вернул пустой указатель\n";
+
+
+    std::cout << "\n12. Интерфейс, множественное наследование и связывание (ЛР 5)\n";
+    LendableCoffee reusableCoffee("Капучино в возвратном стакане", 140, 3, 250, true);
+    LendableSnack reusableSnack("Батончик в возвратном контейнере", 80, 4, 50);
+
+    BaseProduct& baseReference = reusableCoffee;
+    std::cout << "Вызов через LendableCoffee: " << reusableCoffee.GetName() << '\n';
+    std::cout << "Раннее связывание через BaseProduct::GetName(): " << baseReference.GetName() << '\n';
+    std::cout << "Позднее связывание, виртуальный Describe(): " << baseReference.Describe() << '\n';
+
+    IssueToCustomer(reusableCoffee, "Студент");
+    reusableCoffee.Return();
+    IssueToCustomer(reusableSnack, "Посетитель");
+
+    BaseProduct* checkedProduct = &reusableCoffee;
+    if (dynamic_cast<ILendable*>(checkedProduct) != nullptr)
+        std::cout << "dynamic_cast: товар реализует ILendable, выдача разрешена\n";
+    else
+        std::cout << "dynamic_cast: товар не поддерживает возвратную упаковку\n";
+
+    std::cout << "\n13. Динамическое конфигурирование цены (ЛР 5)\n";
+    PriceCalculator calculator(std::make_unique<RegularPricePolicy>());
+    std::cout << "Обычная цена: " << calculator.Calculate(140) << " руб.\n";
+    calculator.SetPolicy(std::make_unique<StudentPricePolicy>());
+    std::cout << "Студенческая цена со скидкой 10%: " << calculator.Calculate(140) << " руб.\n";
+
+    std::cout << "\n14. Предметные исключения (ЛР 5)\n";
+    try
+    {
+        const int charged = SellWithPolicy(reusableCoffee, 100, calculator);
+        std::cout << "Продажа выполнена за " << charged << " руб.\n";
+    }
+    catch (const PaymentRequiredError& error)
+    {
+        std::cout << "Перехвачено исключение оплаты: " << error.what() << '\n';
+    }
+    catch (const ProductUnavailableError& error)
+    {
+        std::cout << "Перехвачено исключение наличия: " << error.what() << '\n';
+    }
+    catch (const std::exception& error)
+    {
+        std::cout << "Перехвачена стандартная ошибка: " << error.what() << '\n';
+    }
 
     std::cout << "\n=== Конец программы ===\n";
     return 0;

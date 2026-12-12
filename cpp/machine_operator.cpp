@@ -1,6 +1,5 @@
 #include "machine_operator.hpp"
 
-#include <algorithm>
 #include <iostream>
 
 namespace campus_vending
@@ -19,7 +18,7 @@ MachineOperator::MachineOperator(std::string_view name, const std::shared_ptr<Ve
     std::cout << "  [MachineOperator] создан: " << m_name << '\n';
 }
 
-MachineOperator::~MachineOperator()
+MachineOperator::~MachineOperator() noexcept
 {
     std::cout << "  [MachineOperator] уничтожается: " << m_name << " (автоматы не удаляются)\n";
 }
@@ -28,9 +27,9 @@ bool MachineOperator::IsAssigned(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine) return false;
 
-    for (const auto& weakMachine : m_machines)
+    for (std::size_t i = 0; i < m_machineCount; ++i)
     {
-        const auto current = weakMachine.lock();
+        const auto current = m_machines[i].lock();
         if (current && current == machine) return true;
     }
     return false;
@@ -50,7 +49,14 @@ bool MachineOperator::Assign(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine || IsAssigned(machine)) return false;
 
-    m_machines.push_back(machine);
+    if (m_machineCount == m_machines.size())
+    {
+        std::cout << "[MachineOperator] ОТКАЗ: за оператором уже закреплено " << m_machines.size() << " автоматов\n";
+        return false;
+    }
+
+    m_machines[m_machineCount] = machine;
+    ++m_machineCount;
     std::cout << "  [MachineOperator] " << m_name << " закреплён за автоматом '" << machine->GetName() << "'\n";
     return true;
 }
@@ -59,12 +65,24 @@ bool MachineOperator::Unassign(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine) return false;
 
-    const auto oldSize = m_machines.size();
-    m_machines.erase(std::remove_if(m_machines.begin(), m_machines.end(), [&](const auto& weakMachine) {
-        const auto current = weakMachine.lock();
-        return !current || current == machine;
-    }), m_machines.end());
-    return m_machines.size() != oldSize;
+    // Оставшиеся автоматы сдвигаем к началу массива; погасшие ссылки тоже убираются.
+    std::size_t kept = 0;
+    for (std::size_t i = 0; i < m_machineCount; ++i)
+    {
+        const auto current = m_machines[i].lock();
+        if (!current || current == machine) continue;
+
+        if (kept != i) m_machines[kept] = std::move(m_machines[i]);
+        ++kept;
+    }
+
+    const bool wasRemoved = kept != m_machineCount;
+    for (std::size_t i = kept; i < m_machineCount; ++i)
+    {
+        m_machines[i].reset();
+    }
+    m_machineCount = kept;
+    return wasRemoved;
 }
 
 bool MachineOperator::LoadIngredient(const std::shared_ptr<VendingMachine>& machine, std::string_view name,
@@ -102,9 +120,9 @@ void MachineOperator::PrintInfo() const
 {
     std::size_t count = 0;
     std::cout << "  Оператор " << m_name << ", автоматы:\n";
-    for (const auto& weakMachine : m_machines)
+    for (std::size_t i = 0; i < m_machineCount; ++i)
     {
-        if (const auto machine = weakMachine.lock())
+        if (const auto machine = m_machines[i].lock())
         {
             ++count;
             std::cout << "    - " << machine->GetName() << '\n';
