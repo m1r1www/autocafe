@@ -1,6 +1,8 @@
 #include "machine_operator.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <ranges>
 
 namespace campus_vending
 {
@@ -27,12 +29,10 @@ bool MachineOperator::IsAssigned(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine) return false;
 
-    for (std::size_t i = 0; i < m_machineCount; ++i)
-    {
-        const auto current = m_machines[i].lock();
-        if (current && current == machine) return true;
-    }
-    return false;
+    // lock() у погасшей ссылки возвращает пустой указатель, он не равен непустому machine.
+    return std::ranges::any_of(m_machines, [&machine](const auto& weakMachine) {
+        return weakMachine.lock() == machine;
+    });
 }
 
 bool MachineOperator::CheckAssigned(const std::shared_ptr<VendingMachine>& machine) const
@@ -49,14 +49,7 @@ bool MachineOperator::Assign(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine || IsAssigned(machine)) return false;
 
-    if (m_machineCount == m_machines.size())
-    {
-        std::cout << "[MachineOperator] ОТКАЗ: за оператором уже закреплено " << m_machines.size() << " автоматов\n";
-        return false;
-    }
-
-    m_machines[m_machineCount] = machine;
-    ++m_machineCount;
+    m_machines.push_back(machine);
     std::cout << "[MachineOperator] " << m_name << " закреплён за автоматом '" << machine->GetName() << "'\n";
     return true;
 }
@@ -65,23 +58,13 @@ bool MachineOperator::Unassign(const std::shared_ptr<VendingMachine>& machine)
 {
     if (!machine) return false;
 
-    // Оставшиеся автоматы сдвигаем к началу массива; погасшие ссылки тоже убираются.
-    std::size_t kept = 0;
-    for (std::size_t i = 0; i < m_machineCount; ++i)
-    {
-        const auto current = m_machines[i].lock();
-        if (!current || current == machine) continue;
-
-        if (kept != i) m_machines[kept] = std::move(m_machines[i]);
-        ++kept;
-    }
-
-    const bool wasRemoved = kept != m_machineCount;
-    for (std::size_t i = kept; i < m_machineCount; ++i)
-    {
-        m_machines[i].reset();
-    }
-    m_machineCount = kept;
+    // remove_if переносит оставшиеся автоматы в начало, а erase удаляет хвост.
+    const auto removed = std::ranges::remove_if(m_machines, [&machine](const auto& weakMachine) {
+        const auto current = weakMachine.lock();
+        return !current || current == machine;
+    });
+    const bool wasRemoved = !removed.empty();
+    m_machines.erase(removed.begin(), removed.end());
     return wasRemoved;
 }
 
@@ -118,17 +101,19 @@ bool MachineOperator::FinishMaintenance(const std::shared_ptr<VendingMachine>& m
 
 void MachineOperator::PrintInfo() const
 {
-    std::size_t count = 0;
+    // Только живые автоматы: преобразуем слабые ссылки в shared_ptr и отбрасываем пустые.
+    auto alive = m_machines
+        | std::views::transform([](const auto& weakMachine) { return weakMachine.lock(); })
+        | std::views::filter([](const auto& machine) { return machine != nullptr; });
+
     std::cout << "  Оператор " << m_name << ", автоматы:\n";
-    for (std::size_t i = 0; i < m_machineCount; ++i)
+    for (const auto& machine : alive)
     {
-        if (const auto machine = m_machines[i].lock())
-        {
-            ++count;
-            std::cout << "    - " << machine->GetName() << '\n';
-        }
+        std::cout << "    - " << machine->GetName() << '\n';
     }
-    std::cout << "    всего живых автоматов: " << count << '\n';
+    std::cout << "    всего живых автоматов: "
+              << std::ranges::count_if(m_machines, [](const auto& weakMachine) { return !weakMachine.expired(); })
+              << '\n';
 }
 
 } // namespace campus_vending

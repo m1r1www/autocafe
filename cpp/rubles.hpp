@@ -28,6 +28,12 @@ public:
         return *this;
     }
 
+    Rubles& operator-=(Rubles other) noexcept
+    {
+        m_kopecks -= other.m_kopecks;
+        return *this;
+    }
+
     Rubles& operator*=(int count) noexcept
     {
         m_kopecks *= count;
@@ -37,6 +43,12 @@ public:
     friend Rubles operator+(Rubles left, Rubles right) noexcept
     {
         left += right;
+        return left;
+    }
+
+    friend Rubles operator-(Rubles left, Rubles right) noexcept
+    {
+        left -= right;
         return left;
     }
 
