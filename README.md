@@ -1,12 +1,12 @@
-# Университетский вендинг — лабораторные работы 3–5
+# Университетский вендинг — лабораторные работы 3–6
 
 Проект развивает лабораторную работу 3. Теперь автомат продаёт не только кофе, но и разные товары для студентов: кофейные напитки, батончики и блюда быстрого приготовления. Это по-прежнему вендинговый автомат, а не кафе или ресторан.
 
 ## Структура проекта
 
-- `cpp/` — C++17: исходные классы автомата из предыдущей работы, умные указатели и новая иерархия товаров.
+- `cpp/` — C++20: исходные классы автомата из предыдущей работы, умные указатели и новая иерархия товаров.
 - `csharp/` — C# (.NET 8): та же иерархия товаров на языке с управляемой памятью; классы `Ingredient`, `Money` и `SalesLog` сохранены как элементы предыдущей версии.
-- `report.md` и `report_lab04.pdf` — отчёт.
+- `report_lab05.*` и `report_lab06.*` — отчёты по лабораторным работам 5 и 6.
 
 ## Иерархия товаров
 
@@ -21,19 +21,19 @@
 
 ## C++: сборка и запуск
 
-Требуется компилятор с поддержкой C++17. Команды выполняются из папки `cpp`.
+Требуется компилятор с поддержкой C++20. Команды выполняются из папки `cpp`.
 
 Linux / macOS / MinGW Bash:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo
+g++ -std=c++20 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo
 ./vending_demo
 ```
 
 Windows PowerShell (MinGW):
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo.exe
+g++ -std=c++20 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo.exe
 .\vending_demo.exe
 ```
 
@@ -68,47 +68,38 @@ dotnet run --project csharp/CampusVending.csproj
 
 
 
-## Лабораторная работа 5 — полиморфизм
 
-В ЛР5 добавлены `ILendable` и классы `LendableCoffee` / `LendableSnack`.
-Интерфейс описывает возможность выдавать и принимать возвратную упаковку;
-его реализуют два разных товара. Функция `IssueToCustomer` (C++) и
-`LendingService.IssueToCustomer` (C#) работают только через интерфейс.
+## Лабораторная работа 6 — статический полиморфизм
 
-В C++ показаны множественное наследование от класса товара и интерфейса,
-раннее связывание через невиртуальный `GetName()`, позднее связывание через
-виртуальный `Describe()` и проверка `dynamic_cast<ILendable*>`.
-В C# показаны наследование с реализацией `ILendable`, сокрытие свойства
-`Name` через `new`, виртуальный `Describe()` с `override`, а также проверки
-`is` и `as`. Дополнительно `BaseProduct` реализует `IComparable<BaseProduct>`
-для сортировки каталога по названию.
+В ЛР6 проект дополнен перегрузкой функций и операторов, дружественной функцией,
+шаблонной функцией и шаблонным классом.
 
-Расчёт цены вынесен в объект поведения `IPricePolicy`: `RegularPricePolicy`
-возвращает обычную цену, `StudentPricePolicy` применяет скидку 10%.
-`PriceCalculator` хранит стратегию через `std::unique_ptr<IPricePolicy>` в C++
-и позволяет заменить её во время работы; в C# используется ссылка на
-`IPricePolicy`.
+### C++20
 
-Нарушения правил продажи представлены предметными исключениями
-`ProductUnavailableError` / `PaymentRequiredError` в C++ и
-`ProductUnavailableException` / `PaymentRequiredException` в C#.
-Демонстрация показывает успешную выдачу/возврат упаковки и перехват
-исключения при недостаточной оплате. В C# дополнительно показан `finally`.
+- `VendingMachine::FindProduct(std::string_view)` и `FindProduct(int)` — поиск по имени и инвентарному номеру.
+- `Rubles` хранит деньги в копейках. Перегружены `+`, `+=`, `*`, `*=`, `==` и `<=>`.
+- `operator<<` для `Rubles` объявлен `friend`, так как должен читать закрытое поле копеек. Для `BaseProduct` свободный `operator<<` вызывает виртуальный `Describe()`.
+- `Percent<T>` — шаблонная функция с концептом `Numeric`, который допускает целые и вещественные типы.
+- `LendingCatalog<T>` — шаблонный класс с ограничением `std::derived_from<T, ILendable>`. Он используется с `ILendable`, `LendableCoffee` и `LendableSnack`; метод `TakeAll<U>` имеет собственный параметр типа.
 
-### Сборка
-
-C++ (из каталога `cpp`):
+Сборка и запуск из каталога `cpp`:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Wpedantic *.cpp -o vending_demo
+g++ -std=c++20 -Wall -Wextra -Wpedantic cpp/*.cpp -o vending_demo
 ./vending_demo
 ```
 
-C# (из корня проекта):
+### C# (.NET 8)
+
+- `VendingMachine.FindProduct(string)` и `FindProduct(int)` демонстрируют перегрузку методов.
+- `Rubles` перегружает `+`, `*`, `==`, `!=`, `<`, `>` и согласует сравнение с `Equals`, `GetHashCode` и `CompareTo`.
+- Вместо `friend` показан `internal`: он разрешает доступ всей сборке, а не одной выбранной функции.
+- `StaticPolymorphism.Percent<T>` использует ограничение `where T : INumber<T>`.
+- `LendingCatalog<T>` ограничен интерфейсом `ILendable`; `TakeAll<U>` — обобщённый метод внутри класса.
+
+C#-проект успешно собран пользователем с использованием .NET 8. Сборка и запуск из корня проекта:
 
 ```bash
 dotnet build csharp/CampusVending.csproj
 dotnet run --project csharp/CampusVending.csproj
 ```
-
-Фактический вывод C++ сохранён в `cpp/program_output.txt`.

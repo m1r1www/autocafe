@@ -48,6 +48,19 @@ public sealed class VendingMachine
         Console.WriteLine($"[VendingMachine] в каталог добавлен: {product.Name}");
     }
 
+    // Перегрузка: поиск товара по названию или по инвентарному номеру.
+    // Используется точное сравнение, как и при продаже товара.
+    public BaseProduct? FindProduct(string name) => FindByName(name);
+
+    public BaseProduct? FindProduct(int inventoryNumber)
+    {
+        for (int i = 0; i < _productCount; i++)
+        {
+            if (_products[i].InventoryNumber == inventoryNumber) return _products[i];
+        }
+        return null;
+    }
+
     public bool SellProduct(string name, int paid)
     {
         if (!IsWorking)
@@ -75,7 +88,6 @@ public sealed class VendingMachine
             return false;
         }
 
-        // Списываем товар и деньги только после всех проверок.
         if (!product.SellOne()) return false;
         ChangeBox -= change;
         Revenue += product.Price;
@@ -84,7 +96,6 @@ public sealed class VendingMachine
         return true;
     }
 
-    // Запасы и размен пополняются только при выключенном автомате.
     internal bool AddChange(int amount)
     {
         if (IsWorking)
