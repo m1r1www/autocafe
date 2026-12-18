@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1290" height="800" viewBox="0 0 1290 800">
+<rect width="1290" height="800" fill="#ffffff"/>
+<polyline points="470.0,100.0 720.0,100.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="470.0,100.0 480.0,94.0 490.0,100.0 480.0,106.0" fill="#222" stroke="#222" stroke-width="1.2"/>
+<text x="502.0" y="90.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="694.0" y="90.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<text x="694.0" y="112.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">loans</text>
+<polyline points="120.0,336.0 120.0,500.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="120.0,336.0 126.0,346.0 120.0,356.0 114.0,346.0" fill="#222" stroke="#222" stroke-width="1.2"/>
+<text x="144.0" y="362.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="144.0" y="488.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="164.0" y="474.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">fines</text>
+<polyline points="470.0,280.0 760.0,280.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="749.0,285.5 760.0,280.0 749.0,274.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="645.0" y="270.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«use»</text>
+<polyline points="80.0,585.0 80.0,680.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="74.5,669.0 80.0,680.0 85.5,669.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="108.0" y="632.5" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«use»</text>
+<polyline points="615.0,450.0 615.0,395.0 835.0,395.0 835.0,309.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="835.0,309.0 843.0,324.0 827.0,324.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="815.0,450.0 815.0,395.0 835.0,395.0 835.0,309.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="835.0,309.0 843.0,324.0 827.0,324.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="1055.0,450.0 1055.0,395.0 835.0,395.0 835.0,309.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="835.0,309.0 843.0,324.0 827.0,324.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="1000.0,282.0 910.0,288.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="400.0,557.0 310.0,557.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<rect x="20.0" y="30.0" width="450" height="306" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="245.0" y="43.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">LoanRegistry</text>
+<line x1="20.0" y1="56.0" x2="470.0" y2="56.0" stroke="#222"/>
+<text x="26.0" y="66.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-graceDays : int = 3</text>
+<text x="26.0" y="83.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-waitlist : string [0..*] {ordered}</text>
+<text x="26.0" y="100.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-debts : Rubles [0..*]</text>
+<line x1="20.0" y1="111.0" x2="470.0" y2="111.0" stroke="#222"/>
+<text x="26.0" y="121.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddLoan(customer : string, item : string, overdueDays : int = 0) : void</text>
+<text x="26.0" y="138.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+MarkReturned(customer : string, item : string) : bool</text>
+<text x="26.0" y="155.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+RemoveReturned() : int</text>
+<text x="26.0" y="172.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+FindMostLate() : Loan [0..1] {query}</text>
+<text x="26.0" y="189.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+OverdueLoans() : Loan [0..*] {query}</text>
+<text x="26.0" y="206.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+CountDebtors() : int {query}</text>
+<text x="26.0" y="223.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+CalculateFines() : Rubles [0..*] {query}</text>
+<text x="26.0" y="240.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SetFinePolicy(policy : Policy) : void</text>
+<text x="26.0" y="257.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Enqueue(customer : string) : void</text>
+<text x="26.0" y="274.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+LeaveQueue(customer : string) : bool</text>
+<text x="26.0" y="291.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+IsWaiting(customer : string) : bool {query}</text>
+<text x="26.0" y="308.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AccrueFines() : void</text>
+<text x="26.0" y="325.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Settle(customer : string, payment : Payment) : bool</text>
+<rect x="720.0" y="30.0" width="150" height="106" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="795.0" y="43.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Loan</text>
+<line x1="720.0" y1="56.0" x2="870.0" y2="56.0" stroke="#222"/>
+<text x="726.0" y="66.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-customer : string</text>
+<text x="726.0" y="83.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-item : string</text>
+<text x="726.0" y="100.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-overdueDays : int</text>
+<text x="726.0" y="117.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-returned : bool</text>
+<line x1="720.0" y1="128.0" x2="870.0" y2="128.0" stroke="#222"/>
+<rect x="20.0" y="500.0" width="290" height="85" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="165.0" y="513.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">FineCalculator</text>
+<line x1="20.0" y1="526.0" x2="310.0" y2="526.0" stroke="#222"/>
+<text x="26.0" y="536.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-policy : Policy</text>
+<line x1="20.0" y1="547.0" x2="310.0" y2="547.0" stroke="#222"/>
+<text x="26.0" y="557.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SetPolicy(policy : Policy) : void</text>
+<text x="26.0" y="574.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+FineFor(overdueDays : int) : Rubles {query}</text>
+<rect x="20.0" y="680.0" width="290" height="102" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="165.0" y="693.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Rubles</text>
+<line x1="20.0" y1="706.0" x2="310.0" y2="706.0" stroke="#222"/>
+<text x="26.0" y="716.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-kopecks : long</text>
+<line x1="20.0" y1="727.0" x2="310.0" y2="727.0" stroke="#222"/>
+<text x="26.0" y="737.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+operator+(other : Rubles) : Rubles {query}</text>
+<text x="26.0" y="754.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+operator-(other : Rubles) : Rubles {query}</text>
+<text x="26.0" y="771.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+operator*(count : int) : Rubles {query}</text>
+<rect x="760.0" y="267.0" width="150" height="42" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="835.0" y="280.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="italic" fill="#111" dominant-baseline="central">Payment</text>
+<text x="835.0" y="296.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{abstract}</text>
+<rect x="540.0" y="450.0" width="150" height="55" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="615.0" y="463.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Cash</text>
+<line x1="540.0" y1="476.0" x2="690.0" y2="476.0" stroke="#222"/>
+<text x="546.0" y="486.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-amount : Rubles</text>
+<line x1="540.0" y1="497.0" x2="690.0" y2="497.0" stroke="#222"/>
+<rect x="740.0" y="450.0" width="150" height="72" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="815.0" y="463.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Card</text>
+<line x1="740.0" y1="476.0" x2="890.0" y2="476.0" stroke="#222"/>
+<text x="746.0" y="486.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-amount : Rubles</text>
+<text x="746.0" y="503.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-lastDigits : string</text>
+<line x1="740.0" y1="514.0" x2="890.0" y2="514.0" stroke="#222"/>
+<rect x="980.0" y="450.0" width="150" height="55" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1055.0" y="463.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Waiver</text>
+<line x1="980.0" y1="476.0" x2="1130.0" y2="476.0" stroke="#222"/>
+<text x="986.0" y="486.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-reason : string</text>
+<line x1="980.0" y1="497.0" x2="1130.0" y2="497.0" stroke="#222"/>
+<polygon points="1000.0,255.0 1251.0,255.0 1261.0,265.0 1261.0,309.0 1000.0,309.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="1251.0,255.0 1251.0,265.0 1261.0,265.0" fill="none" stroke="#c9a94a"/>
+<text x="1008.0" y="267.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">C++: std::variant&lt;Cash, Card, Waiver&gt;</text>
+<text x="1008.0" y="281.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">C#: abstract record Payment</text>
+<text x="1008.0" y="295.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">и sealed record-наследники</text>
+<polygon points="400.0,530.0 635.0,530.0 645.0,540.0 645.0,584.0 400.0,584.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="635.0,530.0 635.0,540.0 645.0,540.0" fill="none" stroke="#c9a94a"/>
+<text x="408.0" y="542.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">ключ debts — фамилия посетителя</text>
+<text x="408.0" y="556.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Policy = std::function&lt;Rubles(int)&gt;</text>
+<text x="408.0" y="570.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">(C#: Func&lt;int, Rubles&gt;)</text>
+</svg>

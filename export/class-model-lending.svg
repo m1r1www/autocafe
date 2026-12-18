@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="880" viewBox="0 0 1130 880">
+<rect width="1130" height="880" fill="#ffffff"/>
+<polyline points="95.0,150.0 95.0,100.0 535.0,100.0 535.0,62.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="535.0,62.0 543.0,77.0 527.0,77.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="875.0,150.0 875.0,100.0 535.0,100.0 535.0,62.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="535.0,62.0 543.0,77.0 527.0,77.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="95.0,300.0 95.0,176.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="95.0,176.0 103.0,191.0 87.0,191.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="875.0,300.0 875.0,176.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="875.0,176.0 883.0,191.0 867.0,191.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="230.0,360.0 400.0,360.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polygon points="400.0,360.0 385.0,368.0 385.0,352.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="800.0,360.0 610.0,360.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polygon points="610.0,360.0 625.0,352.0 625.0,368.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="535.0,450.0 505.0,405.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="760.0,620.0 600.0,620.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="760.0,620.0 750.0,626.0 740.0,620.0 750.0,614.0" fill="#222" stroke="#222" stroke-width="1.2"/>
+<text x="728.0" y="610.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="622.0" y="610.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="630.0" y="632.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">policy</text>
+<polyline points="280.0,770.0 280.0,715.0 470.0,715.0 470.0,651.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polygon points="470.0,651.0 478.0,666.0 462.0,666.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="690.0,770.0 690.0,715.0 470.0,715.0 470.0,651.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polygon points="470.0,651.0 478.0,666.0 462.0,666.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<rect x="460.0" y="20.0" width="150" height="42" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="535.0" y="33.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="italic" fill="#111" dominant-baseline="central">BaseProduct</text>
+<text x="535.0" y="49.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{abstract}</text>
+<rect x="20.0" y="150.0" width="150" height="26" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="95.0" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">CoffeeProduct</text>
+<rect x="800.0" y="150.0" width="150" height="26" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="875.0" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">SnackProduct</text>
+<rect x="20.0" y="300.0" width="210" height="119" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="125.0" y="313.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">LendableCoffee</text>
+<line x1="20.0" y1="326.0" x2="230.0" y2="326.0" stroke="#222"/>
+<text x="26.0" y="336.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-available : bool = true</text>
+<line x1="20.0" y1="347.0" x2="230.0" y2="347.0" stroke="#222"/>
+<text x="26.0" y="357.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Lend(customer : string) : void</text>
+<text x="26.0" y="374.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Return() : void</text>
+<text x="26.0" y="391.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+IsAvailable() : bool {query}</text>
+<text x="26.0" y="408.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<rect x="400.0" y="300.0" width="210" height="105" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="505.0" y="313.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«interface»</text>
+<text x="505.0" y="329.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">ILendable</text>
+<line x1="400.0" y1="342.0" x2="610.0" y2="342.0" stroke="#222"/>
+<line x1="400.0" y1="350.0" x2="610.0" y2="350.0" stroke="#222"/>
+<text x="406.0" y="360.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+Lend(customer : string) : void</text>
+<text x="406.0" y="377.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+Return() : void</text>
+<text x="406.0" y="394.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+IsAvailable() : bool {query}</text>
+<rect x="800.0" y="300.0" width="210" height="135" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="905.0" y="313.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">LendableSnack</text>
+<text x="905.0" y="329.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{leaf}</text>
+<line x1="800.0" y1="342.0" x2="1010.0" y2="342.0" stroke="#222"/>
+<text x="806.0" y="352.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-available : bool = true</text>
+<line x1="800.0" y1="363.0" x2="1010.0" y2="363.0" stroke="#222"/>
+<text x="806.0" y="373.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Lend(customer : string) : void</text>
+<text x="806.0" y="390.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Return() : void</text>
+<text x="806.0" y="407.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+IsAvailable() : bool {query}</text>
+<text x="806.0" y="424.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<polygon points="330.0,450.0 730.0,450.0 740.0,460.0 740.0,490.0 330.0,490.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="730.0,450.0 730.0,460.0 740.0,460.0" fill="none" stroke="#c9a94a"/>
+<text x="338.0" y="462.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{выдать упаковку можно, только пока она свободна}</text>
+<text x="338.0" y="476.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">C++: множественное наследование; C#: класс + интерфейс</text>
+<rect x="340.0" y="580.0" width="260" height="71" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="470.0" y="593.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«interface»</text>
+<text x="470.0" y="609.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">IPricePolicy</text>
+<line x1="340.0" y1="622.0" x2="600.0" y2="622.0" stroke="#222"/>
+<line x1="340.0" y1="630.0" x2="600.0" y2="630.0" stroke="#222"/>
+<text x="346.0" y="640.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+Calculate(basePrice : int) : int {query}</text>
+<rect x="760.0" y="580.0" width="260" height="72" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="890.0" y="593.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">PriceCalculator</text>
+<line x1="760.0" y1="606.0" x2="1020.0" y2="606.0" stroke="#222"/>
+<line x1="760.0" y1="614.0" x2="1020.0" y2="614.0" stroke="#222"/>
+<text x="766.0" y="624.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SetPolicy(policy : IPricePolicy) : void</text>
+<text x="766.0" y="641.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Calculate(basePrice : int) : int {query}</text>
+<rect x="150.0" y="770.0" width="260" height="71" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="280.0" y="783.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">RegularPricePolicy</text>
+<text x="280.0" y="799.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{leaf}</text>
+<line x1="150.0" y1="812.0" x2="410.0" y2="812.0" stroke="#222"/>
+<line x1="150.0" y1="820.0" x2="410.0" y2="820.0" stroke="#222"/>
+<text x="156.0" y="830.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Calculate(basePrice : int) : int {query}</text>
+<rect x="560.0" y="770.0" width="260" height="71" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="690.0" y="783.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">StudentPricePolicy</text>
+<text x="690.0" y="799.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{leaf}</text>
+<line x1="560.0" y1="812.0" x2="820.0" y2="812.0" stroke="#222"/>
+<line x1="560.0" y1="820.0" x2="820.0" y2="820.0" stroke="#222"/>
+<text x="566.0" y="830.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Calculate(basePrice : int) : int {query}</text>
+</svg>
