@@ -1,30 +1,17 @@
 #pragma once
-
 #include "base_product.hpp"
-
-namespace campus_vending
-{
-
-class CoffeeProduct : public BaseProduct
-{
-private:
-    int m_volumeMl{ 0 };
-    bool m_hasMilk{ false };
-
+namespace cafe {
+class CoffeeProduct final : public BaseProduct {
+    int coffee_, water_, milk_, cup_;
 public:
-    CoffeeProduct();
-    CoffeeProduct(std::string_view name, int price, int stock, int volumeMl, bool hasMilk,
-                  std::shared_ptr<ProductDetails> details = {});
-    CoffeeProduct(const CoffeeProduct& other);
-    CoffeeProduct(const CoffeeProduct& other, ShallowCopyTag tag);
-    CoffeeProduct(CoffeeProduct&& other);
-    CoffeeProduct& operator=(const CoffeeProduct& other);
-    CoffeeProduct& operator=(CoffeeProduct&& other);
-    ~CoffeeProduct() noexcept override;
-
-    [[nodiscard]] std::string_view GetCategory() const override;
-    [[nodiscard]] std::string Describe() const override;
-    [[nodiscard]] std::unique_ptr<BaseProduct> Clone() const override;
+    CoffeeProduct(int id, std::string name, Rubles price, int stock, int shelfLife,
+                  int coffee, int water, int milk, int cup);
+    Category category() const override { return Category::Drinks; }
+    std::string kind() const override { return "coffee"; }
+    std::string details() const override;
+    int coffeeUnits() const override { return coffee_; }
+    int waterUnits() const override { return water_; }
+    int milkUnits() const override { return milk_; }
+    int cups() const override { return cup_; }
 };
-
-} // namespace campus_vending
+}

@@ -1,480 +1,284 @@
 #include "vending_machine.hpp"
-#include "base_product.hpp"
-
 #include <algorithm>
-#include <iostream>
-#include <iterator>
-#include <ranges>
+#include <chrono>
+#include <ctime>
+#include <iomanip>
+#include <sstream>
+#include <stdexcept>
 
-namespace campus_vending
-{
+namespace cafe {
+namespace {
+std::size_t utf8Length(const std::string& value) {
+    std::size_t count = 0;
+    for (unsigned char ch : value) if ((ch & 0xC0) != 0x80) ++count;
+    return count;
+}
+void printCell(std::ostream& out, const std::string& value, std::size_t width, bool right = false) {
+    const std::size_t length = utf8Length(value);
+    if (right && length < width) out << std::string(width - length, ' ');
+    out << value;
+    if (!right && length < width) out << std::string(width - length, ' ');
+}
+std::string defaultExpiry(int days) { return days <= 0 ? "2099-12-31" : dateAfterDays(days); }
+}
 
-std::string_view ToString(MachineState state)
-{
-    switch (state)
-    {
-    case MachineState::eWorking:
-        return "работает";
-    case MachineState::eBroken:
-        return "неисправен";
-    case MachineState::eMaintenance:
-        return "на обслуживании";
+std::string currentDate() {
+    const auto now=std::chrono::system_clock::now(); const std::time_t value=std::chrono::system_clock::to_time_t(now); std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm,&value);
+#else
+    localtime_r(&value,&tm);
+#endif
+    std::ostringstream out; out<<std::put_time(&tm,"%Y-%m-%d"); return out.str();
+}
+std::string dateAfterDays(int days) {
+    const auto now=std::chrono::system_clock::now()+std::chrono::hours(24LL*days); const std::time_t value=std::chrono::system_clock::to_time_t(now); std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm,&value);
+#else
+    localtime_r(&value,&tm);
+#endif
+    std::ostringstream out; out<<std::put_time(&tm,"%Y-%m-%d"); return out.str();
+}
+bool isValidDate(const std::string& date) {
+    if(date.size()!=10||date[4]!='-'||date[7]!='-') return false;
+    int year=0,month=0,day=0;
+    try { year=std::stoi(date.substr(0,4)); month=std::stoi(date.substr(5,2)); day=std::stoi(date.substr(8,2)); } catch(...) { return false; }
+    if(year<2020||month<1||month>12||day<1) return false;
+    static const int daysInMonth[]={31,28,31,30,31,30,31,31,30,31,30,31};
+    int maxDay=daysInMonth[month-1]; const bool leap=(year%400==0)||(year%4==0&&year%100!=0);
+    if(month==2&&leap) maxDay=29;
+    return day<=maxDay;
+}
+
+VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
+    storage_.ensure();
+    if(!storage_.loadProducts(products_)) {
+        products_={
+            std::make_shared<CoffeeProduct>(1,"Американо",Rubles(90),15,0,10,180,0,1),
+            std::make_shared<CoffeeProduct>(2,"Капучино",Rubles(140),12,0,10,150,100,1),
+            std::make_shared<CoffeeProduct>(3,"Латте",Rubles(155),10,0,10,10,180,1),
+            std::make_shared<CoffeeProduct>(4,"Чай",Rubles(70),15,0,0,200,0,1),
+            std::make_shared<SnackProduct>(5,"Шоколадный батончик",Rubles(75),20,120,55),
+            std::make_shared<SnackProduct>(6,"Чипсы",Rubles(95),15,150,80),
+            std::make_shared<SandwichProduct>(7,"Сэндвич с курицей",Rubles(180),8,2,"курица и сыр"),
+            std::make_shared<SandwichProduct>(8,"Сэндвич с сыром",Rubles(150),8,2,"сыр и овощи"),
+            std::make_shared<InstantMealProduct>(9,"Лапша быстрого приготовления",Rubles(110),12,180,5),
+            std::make_shared<InstantMealProduct>(10,"Овсяная каша",Rubles(95),10,180,3)
+        };
+        storage_.saveProducts(products_);
     }
-    return "неизвестно";
-}
-
-std::string_view ToString(OrderResult result)
-{
-    switch (result)
-    {
-    case OrderResult::eOk:
-        return "заказ выполнен";
-    case OrderResult::eMachineNotWorking:
-        return "заказ принимается только в рабочем состоянии";
-    case OrderResult::eInvalidOrder:
-        return "некорректный заказ";
-    case OrderResult::eIngredientMissing:
-        return "ингредиент отсутствует в автомате";
-    case OrderResult::eIngredientExpired:
-        return "ингредиент просрочен";
-    case OrderResult::eIngredientShortage:
-        return "недостаточно ингредиента";
-    case OrderResult::eNoCups:
-        return "нет стаканов, выдача без стакана недопустима";
-    case OrderResult::eInsufficientPayment:
-        return "внесённая сумма меньше цены, оплата не принята";
-    case OrderResult::eNoChange:
-        return "недостаточно размена";
+    if(!storage_.loadIngredients(ingredients_)) {
+        ingredients_={{"Кофе",1000,"г",30},{"Вода",20000,"мл",30},{"Молоко",5000,"мл",3},{"Стаканы",100,"шт",0}};
+        storage_.saveIngredients(ingredients_);
     }
-    return "неизвестно";
-}
-
-VendingMachine::VendingMachine(std::string_view name, int day)
-    : m_name{ name }
-    , m_day{ day }
-{
-    std::cout << "  [VendingMachine] создан: " << m_name << " (состояние: " << ToString(m_state) << ")\n";
-}
-
-VendingMachine::~VendingMachine() noexcept
-{
-    std::cout << "  [VendingMachine] уничтожается: " << m_name << '\n';
-}
-
-std::deque<Ingredient>::const_iterator VendingMachine::FindIngredient(std::string_view name) const
-{
-    return std::find_if(m_ingredients.cbegin(), m_ingredients.cend(),
-                        [name](const Ingredient& item) { return item.GetName() == name; });
-}
-
-std::deque<Ingredient>::iterator VendingMachine::FindMutable(std::string_view name)
-{
-    return std::find_if(m_ingredients.begin(), m_ingredients.end(),
-                        [name](const Ingredient& item) { return item.GetName() == name; });
-}
-
-
-bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
-{
-    if (!product)
-    {
-        return false;
-    }
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [&](const auto& item) {
-        return item && item->GetInventoryNumber() == product->GetInventoryNumber();
-    });
-    if (found != m_products.end())
-    {
-        std::cout << "  [VendingMachine] товар уже есть в каталоге: " << product->GetName() << '\n';
-        return false;
-    }
-    m_products.push_back(product);
-    std::cout << "  [VendingMachine] в каталог добавлен: " << product->GetName() << '\n';
-    return true;
-}
-
-const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
-{
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
-        return item && item->GetName() == name;
-    });
-    return found == m_products.end() ? nullptr : found->get();
-}
-
-const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
-{
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [inventoryNumber](const auto& item) {
-        return item && item->GetInventoryNumber() == inventoryNumber;
-    });
-    return found == m_products.end() ? nullptr : found->get();
-}
-
-bool VendingMachine::SellProduct(std::string_view name, int paid)
-{
-    if (m_state != MachineState::eWorking)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: автомат не работает\n";
-        return false;
-    }
-
-    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
-        return item && item->GetName() == name;
-    });
-    if (found == m_products.end() || (*found)->GetStock() <= 0)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: товар отсутствует или закончился: " << name << '\n';
-        return false;
-    }
-
-    const int price = (*found)->GetPrice();
-    if (paid < price)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: недостаточно денег, цена " << price << ", внесено " << paid << '\n';
-        return false;
-    }
-
-    const int change = paid - price;
-    if (change > m_changeBox)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: недостаточно размена, сдача " << change
-                  << ", в кассете " << m_changeBox << '\n';
-        return false;
-    }
-
-    // Списываем товар и деньги только после всех проверок.
-    if (!(*found)->SellOne())
-    {
-        return false;
-    }
-    m_changeBox -= change;
-    m_revenue += price;
-    m_journal.push_back("товар «" + std::string(name) + "» выдан за " + std::to_string(price) +
-                        " руб., сдача " + std::to_string(change) + " руб.");
-    std::cout << "  [VendingMachine] выдан товар: " << name << ", сдача " << change << " руб.\n";
-    return true;
-}
-
-void VendingMachine::PrintProducts() const
-{
-    std::cout << "  Каталог товаров (" << m_products.size() << "):\n";
-    for (const auto& product : m_products)
-    {
-        if (product) std::cout << "    - " << product->Describe() << '\n';
-    }
-}
-
-std::span<const std::shared_ptr<BaseProduct>> VendingMachine::GetProducts() const
-{
-    return m_products; // окно на элементы вектора: ничего не копируется, вектор наружу не отдаётся
-}
-
-std::vector<std::shared_ptr<BaseProduct>> VendingMachine::SortedByPrice() const
-{
-    // Копируем указатели (не товары), чтобы не менять порядок каталога автомата.
-    std::vector<std::shared_ptr<BaseProduct>> sorted;
-    sorted.reserve(m_products.size());
-    std::ranges::copy(m_products, std::back_inserter(sorted));
-
-    std::ranges::sort(sorted, [](const auto& left, const auto& right) {
-        if (left->GetPrice() != right->GetPrice())
-        {
-            return left->GetPrice() < right->GetPrice();
+    if(!storage_.loadProductBatches(productBatches_))
+        for(const auto& p:products_) if(p->stock()>0) productBatches_.push_back({p->id(),p->stock(),defaultExpiry(p->shelfLife())});
+    if(!storage_.loadIngredientBatches(ingredientBatches_))
+        for(std::size_t i=0;i<ingredients_.size();++i) if(ingredients_[i].amount>0) ingredientBatches_.push_back({static_cast<int>(i),ingredients_[i].amount,defaultExpiry(ingredients_[i].expiryDay)});
+    productBatches_.erase(std::remove_if(productBatches_.begin(), productBatches_.end(),
+        [&](const StockBatch& batch) {
+            return !isValidDate(batch.expiryDate) || std::none_of(products_.begin(), products_.end(),
+                [&](const auto& product) { return product->id() == batch.ownerId; });
+        }), productBatches_.end());
+    ingredientBatches_.erase(std::remove_if(ingredientBatches_.begin(), ingredientBatches_.end(),
+        [&](const StockBatch& batch) {
+            return !isValidDate(batch.expiryDate) || batch.ownerId < 0 ||
+                static_cast<std::size_t>(batch.ownerId) >= ingredients_.size();
+        }), ingredientBatches_.end());
+    storage_.loadSales(sales_); storage_.loadMachine(cash_,revenue_,working_);
+    std::vector<int> savedDenominations;
+    if (storage_.loadDenominations(savedDenominations)) {
+        for (std::size_t i = 0; i < denominations_.size(); ++i) denominations_[i] = savedDenominations[i];
+    } else {
+        // Начальная кассета содержит и крупные купюры, и мелочь для сдачи.
+        if (cash_ >= 10000) {
+            denominations_ = {{0, 0, 0, 0, 0, 0, 1, 2, 2, 5, 10}};
+            if (cash_ > 10000) addBanknotes((cash_ - 10000) / 100, denominations_);
+        } else {
+            addBanknotes(cash_ / 100, denominations_);
         }
-        return left->GetName() < right->GetName();
-    });
-    return sorted;
+    }
+    refreshProductStock(); refreshIngredientStock(); saveAll();
 }
-
-const BaseProduct* VendingMachine::FindCheapest() const
-{
-    const auto found = std::ranges::min_element(m_products, [](const auto& left, const auto& right) {
-        return left->GetPrice() < right->GetPrice();
-    });
-    return found == m_products.end() ? nullptr : found->get();
+void VendingMachine::saveAll() const {
+    storage_.saveProducts(products_); storage_.saveIngredients(ingredients_);
+    storage_.saveProductBatches(productBatches_); storage_.saveIngredientBatches(ingredientBatches_);
+    storage_.saveMachine(cash_,revenue_,working_);
+    storage_.saveDenominations(std::vector<int>(denominations_.begin(), denominations_.end()));
 }
-
-const BaseProduct* VendingMachine::FindMostExpensive() const
-{
-    const auto found = std::ranges::max_element(m_products, [](const auto& left, const auto& right) {
-        return left->GetPrice() < right->GetPrice();
-    });
-    return found == m_products.end() ? nullptr : found->get();
+void VendingMachine::refreshProductStock() {
+    const auto today=currentDate();
+    for(auto& p:products_) { int total=0; for(const auto& b:productBatches_) if(b.ownerId==p->id()&&b.expiryDate>=today) total+=b.quantity; p->setStock(total); }
 }
-
-std::vector<std::shared_ptr<BaseProduct>> VendingMachine::ProductsUpTo(int maxPrice) const
-{
-    std::vector<std::shared_ptr<BaseProduct>> selected;
-    // maxPrice захвачен по значению: лямбда работает с копией и не зависит от параметра.
-    std::ranges::copy_if(m_products, std::back_inserter(selected), [maxPrice](const auto& item) {
-        return item->GetPrice() <= maxPrice;
-    });
-    return selected;
+void VendingMachine::refreshIngredientStock() {
+    const auto today=currentDate();
+    for(std::size_t i=0;i<ingredients_.size();++i) { int total=0; for(const auto& b:ingredientBatches_) if(b.ownerId==static_cast<int>(i)&&b.expiryDate>=today) total+=b.quantity; ingredients_[i].amount=total; }
 }
-
-bool VendingMachine::HasSoldOut() const
-{
-    return std::ranges::any_of(m_products, [](const auto& item) { return item->GetStock() <= 0; });
+int VendingMachine::availableIngredientAmount(std::size_t index) const {
+    int total=0; const auto today=currentDate();
+    for(const auto& b:ingredientBatches_) if(b.ownerId==static_cast<int>(index)&&b.expiryDate>=today) total+=b.quantity;
+    return total;
 }
-
-std::map<std::string, int> VendingMachine::StockByCategory() const
-{
-    std::map<std::string, int> stock;
-    // stock захвачен по ссылке: лямбда накапливает результат в локальной переменной.
-    std::ranges::for_each(m_products, [&stock](const auto& item) {
-        stock[std::string(item->GetCategory())] += item->GetStock();
-    });
-    return stock;
+bool VendingMachine::consumeBatches(std::vector<StockBatch>& batches,int ownerId,int amount) {
+    const auto today=currentDate(); std::vector<std::size_t> order;
+    for(std::size_t i=0;i<batches.size();++i) if(batches[i].ownerId==ownerId&&batches[i].expiryDate>=today&&batches[i].quantity>0) order.push_back(i);
+    std::sort(order.begin(),order.end(),[&](std::size_t a,std::size_t b){return batches[a].expiryDate<batches[b].expiryDate;});
+    int total=0; for(auto i:order) total+=batches[i].quantity; if(total<amount) return false;
+    for(auto i:order) { const int used=std::min(amount,batches[i].quantity); batches[i].quantity-=used; amount-=used; if(amount==0) break; }
+    return true;
 }
-
-std::size_t VendingMachine::RemoveSoldOut()
-{
-    // std::erase_if = remove_if + erase одним вызовом; возвращает число удалённых товаров.
-    return std::erase_if(m_products, [](const auto& item) { return item->GetStock() <= 0; });
-}
-
-void VendingMachine::PrintAvailableProducts() const
-{
-    auto available = m_products
-        | std::views::filter([](const auto& item) { return item->GetStock() > 0; })
-        | std::views::transform([](const auto& item) { return item->Describe(); });
-
-    std::cout << "  В наличии:\n";
-    for (const std::string& line : available)
-    {
-        std::cout << "    - " << line << '\n';
+void VendingMachine::addBanknotes(long long amount, std::array<int, 11>& counts) const {
+    static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+        const int pieces = static_cast<int>(amount / values[i]);
+        counts[i] += pieces;
+        amount -= static_cast<long long>(pieces) * values[i];
     }
 }
-
-OrderResult VendingMachine::Reject(std::string_view drinkName, int price, OrderResult result, std::string_view detail)
-{
-    std::string reason(ToString(result));
-    if (!detail.empty())
-    {
-        reason += ": " + std::string(detail);
+bool VendingMachine::makeChange(long long amount, std::array<int, 11>& counts) const {
+    static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+    std::array<int, 11> result{};
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+        const int pieces = static_cast<int>(std::min<long long>(counts[i], amount / values[i]));
+        result[i] = pieces;
+        amount -= static_cast<long long>(pieces) * values[i];
     }
-
-    std::cout << "  [VendingMachine] ОТКАЗ: " << reason << '\n';
-    m_journal.push_back("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
-                        " руб. — ОТМЕНЁН (" + reason + ")");
-    return result;
-}
-
-bool VendingMachine::LoadIngredient(std::string_view name, int capacity, int amount, int expiryDay)
-{
-    if (m_state != MachineState::eMaintenance)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: загрузка ингредиентов возможна только в режиме обслуживания\n";
-        return false;
-    }
-
-    if (FindIngredient(name) != m_ingredients.cend())
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: ингредиент '" << name << "' уже загружен\n";
-        return false;
-    }
-
-    if (const auto status = Ingredient::Validate(capacity, amount); status != IngredientStatus::eOk)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: ингредиент '" << name << "': " << ToString(status) << '\n';
-        return false;
-    }
-
-    // Объект создаётся на месте и принадлежит автомату (композиция).
-    m_ingredients.emplace_back(name, capacity, amount, expiryDay);
+    if (amount != 0) return false;
+    for (std::size_t i = 0; i < counts.size(); ++i) counts[i] -= result[i];
     return true;
 }
 
-bool VendingMachine::Restock(std::string_view name, int amount)
-{
-    if (m_state != MachineState::eMaintenance)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: пополнение возможно только в режиме обслуживания\n";
-        return false;
+std::vector<std::shared_ptr<BaseProduct>> VendingMachine::byCategory(Category c) const {
+    std::vector<std::shared_ptr<BaseProduct>> result; for(auto& p:products_) if(p->category()==c) result.push_back(p); return result;
+}
+bool VendingMachine::buy(int id,Rubles paid,std::string& message) {
+    if(!working_){message="Автомат находится на обслуживании.";return false;}
+    auto it=std::find_if(products_.begin(),products_.end(),[&](const auto& p){return p->id()==id;});
+    if(it==products_.end()){message="Товар не найден.";return false;} auto& product=**it;
+    if(product.stock()<=0){message="Нет доступных товаров: остаток закончился или вся партия просрочена.";return false;}
+    if(paid<product.price()){message="Недостаточно средств. Цена: "+std::to_string(product.price().whole())+" руб.";return false;}
+    const Rubles change=paid-product.price();
+    auto cashAfterPayment = denominations_;
+    addBanknotes(paid.whole(), cashAfterPayment);
+    if (!makeChange(change.whole(), cashAfterPayment)) { message="Недостаточно подходящих банкнот и монет для сдачи. Обратитесь к оператору."; return false; }
+    if(product.category()==Category::Drinks) {
+        const int need[]={product.coffeeUnits(),product.waterUnits(),product.milkUnits(),product.cups()};
+        for(std::size_t i=0;i<ingredients_.size()&&i<4;++i) if(availableIngredientAmount(i)<need[i]) {message="Недостаточно пригодных ингредиентов: "+ingredients_[i].name+".";return false;}
+        for(std::size_t i=0;i<ingredients_.size()&&i<4;++i) if(!consumeBatches(ingredientBatches_,static_cast<int>(i),need[i])) {message="Не удалось списать ингредиенты.";return false;}
+    }
+    if(!consumeBatches(productBatches_,id,1)){message="Не удалось списать товар из партии.";return false;}
+    product.sellOne(); denominations_=cashAfterPayment; cash_+=paid.kopecks()-change.kopecks(); revenue_+=product.price().kopecks();
+    Sale sale{currentDate(),product.name(),product.price(),paid,change}; sales_.push_back(sale); storage_.appendSale(sale);
+    refreshProductStock(); refreshIngredientStock(); saveAll();
+    message="Покупка успешна! Получите: "+product.name()+". Сдача: "+std::to_string(change.whole())+" руб."; return true;
+}
+void VendingMachine::restockProduct(int id,int amount,const std::string& expiryDate) {
+    if(amount<=0||!isValidDate(expiryDate)||expiryDate<currentDate()) throw std::invalid_argument("Укажите положительное количество и корректную дату не раньше сегодняшней (ГГГГ-ММ-ДД)");
+    auto it=std::find_if(products_.begin(),products_.end(),[&](const auto& p){return p->id()==id;}); if(it==products_.end()) throw std::runtime_error("Товар не найден");
+    productBatches_.push_back({id,amount,expiryDate}); refreshProductStock(); saveAll();
+}
+void VendingMachine::restockIngredient(std::size_t index,int amount,const std::string& expiryDate) {
+    if(index>=ingredients_.size()||amount<=0||!isValidDate(expiryDate)||expiryDate<currentDate()) throw std::invalid_argument("Укажите положительное количество и корректную дату не раньше сегодняшней (ГГГГ-ММ-ДД)");
+    ingredientBatches_.push_back({static_cast<int>(index),amount,expiryDate}); refreshIngredientStock(); saveAll();
+}
+void VendingMachine::setPrice(int id,Rubles price) { if(!price.positive()) throw std::invalid_argument("Цена должна быть положительной"); for(auto& p:products_) if(p->id()==id){p->setPrice(price);saveAll();return;} throw std::runtime_error("Товар не найден"); }
+void VendingMachine::setWorking(bool value){working_=value;saveAll();}
+void VendingMachine::addChange(Rubles amount){if(!amount.positive())throw std::invalid_argument("Сумма должна быть положительной");addBanknotes(amount.whole(),denominations_);cash_+=amount.kopecks();saveAll();}
+void VendingMachine::addProduct(std::shared_ptr<BaseProduct> p){if(!p)throw std::invalid_argument("Пустой товар");products_.push_back(std::move(p));saveAll();}
+void VendingMachine::addIngredient(Ingredient i){ingredients_.push_back(std::move(i));saveAll();}
+int VendingMachine::expiredBatchCount() const { const auto today=currentDate(); int count=0; for(const auto& b:productBatches_)if(b.quantity>0&&b.expiryDate<today)++count; for(const auto& b:ingredientBatches_)if(b.quantity>0&&b.expiryDate<today)++count; return count; }
+int VendingMachine::removeExpired() {
+    const auto today=currentDate(); int removed=0;
+    for(const auto& b:productBatches_)if(b.quantity>0&&b.expiryDate<today)removed+=b.quantity;
+    for(const auto& b:ingredientBatches_)if(b.quantity>0&&b.expiryDate<today)removed+=b.quantity;
+    productBatches_.erase(std::remove_if(productBatches_.begin(),productBatches_.end(),[&](const StockBatch& b){return b.expiryDate<today;}),productBatches_.end());
+    ingredientBatches_.erase(std::remove_if(ingredientBatches_.begin(),ingredientBatches_.end(),[&](const StockBatch& b){return b.expiryDate<today;}),ingredientBatches_.end());
+    refreshProductStock(); refreshIngredientStock(); saveAll(); return removed;
+}
+void VendingMachine::printSales(std::ostream& out) const { if(sales_.empty()){out<<"Продаж пока нет.\n";return;} for(const auto& s:sales_)out<<s.date<<" | "<<s.product<<" | "<<s.price<<" | оплата "<<s.paid<<" | сдача "<<s.change<<'\n'; }
+void VendingMachine::printProducts(std::ostream& out) const {
+    out<<"\n";printCell(out,"№",5);printCell(out,"Наименование",30);printCell(out,"Категория",17);printCell(out,"Цена",13,true);printCell(out,"Остаток",10,true);out<<"  Характеристики\n";out<<std::string(100,'-')<<'\n';
+    for(const auto& p:products_){printCell(out,std::to_string(p->id()),5);printCell(out,p->name(),30);printCell(out,categoryName(p->category()),17);std::ostringstream price;price<<p->price();printCell(out,price.str(),13,true);printCell(out,std::to_string(p->stock()),10,true);out<<"  "<<p->details()<<'\n';}out<<std::string(100,'-')<<'\n';
+}
+void VendingMachine::printIngredients(std::ostream& out) const {
+    out<<"\nИНГРЕДИЕНТЫ И РАСХОДНЫЕ МАТЕРИАЛЫ\n";printCell(out,"№",5);printCell(out,"Наименование",25);printCell(out,"Количество, ед.",29,true);printCell(out,"Доступные партии",22);out<<'\n';out<<std::string(85,'-')<<'\n';
+    for(std::size_t i=0;i<ingredients_.size();++i){int batches=0;for(const auto& b:ingredientBatches_)if(b.ownerId==static_cast<int>(i)&&b.quantity>0&&b.expiryDate>=currentDate())++batches;printCell(out,std::to_string(i+1),5);printCell(out,ingredients_[i].name,25);printCell(out,std::to_string(ingredients_[i].amount) + " " + ingredients_[i].unit,29,true);printCell(out,std::to_string(batches),22);out<<'\n';}out<<std::string(85,'-')<<'\n';
+}
+void VendingMachine::printBatches(std::ostream& out) const {
+    const auto today = currentDate();
+    out << "\nПАРТИИ ТОВАРОВ\n";
+    printCell(out, "№ товара", 11);
+    printCell(out, "Наименование", 34);
+    printCell(out, "Количество", 14, true);
+    out << "  ";
+    printCell(out, "Годен до", 16);
+    out << "Статус\n" << std::string(88, '-') << '\n';
+    if (productBatches_.empty()) out << "Партии товаров отсутствуют.\n";
+    for (const auto& batch : productBatches_) {
+        auto it = std::find_if(products_.begin(), products_.end(), [&](const auto& p) { return p->id() == batch.ownerId; });
+        const std::string name = it == products_.end() ? "Неизвестный товар" : (*it)->name();
+        const std::string status = batch.expiryDate < today ? "ПРОСРОЧЕН" :
+            (batch.expiryDate == today ? "ИСТЕКАЕТ СЕГОДНЯ" :
+            (batch.expiryDate <= dateAfterDays(3) ? "СКОРО ИСТЕКАЕТ" : "ГОДЕН"));
+        printCell(out, std::to_string(batch.ownerId), 11);
+        printCell(out, name, 34);
+        printCell(out, std::to_string(batch.quantity), 14, true);
+        out << "  ";
+        printCell(out, batch.expiryDate, 16);
+        out << status << '\n';
     }
 
-    auto ingredient = FindMutable(name);
-    if (ingredient == m_ingredients.end())
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: ингредиент '" << name << "' не найден\n";
-        return false;
+    out << "\nПАРТИИ ИНГРЕДИЕНТОВ\n";
+    printCell(out, "№", 6);
+    printCell(out, "Ингредиент", 30);
+    printCell(out, "Количество, ед.", 16, true);
+    out << "  ";
+    printCell(out, "Годен до", 16);
+    out << "Статус\n" << std::string(88, '-') << '\n';
+    if (ingredientBatches_.empty()) out << "Партии ингредиентов отсутствуют.\n";
+    for (const auto& batch : ingredientBatches_) {
+        const bool validIndex = batch.ownerId >= 0 && static_cast<std::size_t>(batch.ownerId) < ingredients_.size();
+        const std::string name = validIndex ? ingredients_[static_cast<std::size_t>(batch.ownerId)].name : "Неизвестный ингредиент";
+        const std::string unit = validIndex ? ingredients_[static_cast<std::size_t>(batch.ownerId)].unit : "";
+        const std::string status = batch.expiryDate < today ? "ПРОСРОЧЕН" :
+            (batch.expiryDate == today ? "ИСТЕКАЕТ СЕГОДНЯ" :
+            (batch.expiryDate <= dateAfterDays(3) ? "СКОРО ИСТЕКАЕТ" : "ГОДЕН"));
+        printCell(out, std::to_string(batch.ownerId + 1), 6);
+        printCell(out, name, 30);
+        printCell(out, std::to_string(batch.quantity) + " " + unit, 16, true);
+        out << "  ";
+        printCell(out, batch.expiryDate, 16);
+        out << status << '\n';
     }
-
-    return ingredient->Load(amount) == IngredientStatus::eOk;
+    out << std::string(88, '-') << '\n';
 }
 
-bool VendingMachine::AddCups(int count)
-{
-    if (m_state != MachineState::eMaintenance || count <= 0)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: стаканы добавляются только в режиме обслуживания, count > 0\n";
-        return false;
-    }
-
-    m_cups += count;
-    return true;
+void VendingMachine::printStock(std::ostream& out) const {printProducts(out);printIngredients(out);}
+void VendingMachine::printFinancialReport(std::ostream& out, const std::string& from, const std::string& to) const {
+    long long total = 0; int count = 0;
+    out << "ФИНАНСОВЫЙ ОТЧЁТ: " << from << " — " << to << "\n";
+    for (const auto& sale : sales_) if (sale.date >= from && sale.date <= to) { total += sale.price.kopecks(); ++count; }
+    out << "Количество продаж: " << count << "\nВыручка за период: " << Rubles::fromKopecks(total) << "\n";
+    out << "Текущая выручка (не изъята): " << Rubles::fromKopecks(revenue_) << "\n";
+    out << "Наличные в кассете: " << Rubles::fromKopecks(cash_) << "\n";
 }
-
-bool VendingMachine::AddChange(int amount)
-{
-    if (m_state != MachineState::eMaintenance || amount <= 0)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: размен пополняется только в режиме обслуживания, amount > 0\n";
-        return false;
+void VendingMachine::printSalesRanking(std::ostream& out) const {
+    std::vector<std::pair<std::string, int>> ranking;
+    for (const auto& sale : sales_) {
+        auto it = std::find_if(ranking.begin(), ranking.end(), [&](const auto& item) { return item.first == sale.product; });
+        if (it == ranking.end()) ranking.push_back({sale.product, 1}); else ++it->second;
     }
-
-    m_changeBox += amount;
-    return true;
+    std::sort(ranking.begin(), ranking.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    out << "РЕЙТИНГ ПРОДАЖ ТОВАРОВ\n";
+    if (ranking.empty()) { out << "Продаж пока нет.\n"; return; }
+    int place = 1; for (const auto& item : ranking) out << place++ << ". " << item.first << " — " << item.second << " шт.\n";
 }
-
-bool VendingMachine::SwitchToMaintenance()
-{
-    if (m_state == MachineState::eMaintenance)
-    {
-        std::cout << "  [VendingMachine] автомат уже на обслуживании\n";
-        return false;
-    }
-
-    m_state = MachineState::eMaintenance;
-    std::cout << "  [VendingMachine] состояние -> " << ToString(m_state) << '\n';
-    return true;
+long long VendingMachine::withdrawRevenue(){
+    const long long amount = revenue_;
+    if (amount <= 0) return 0;
+    auto remaining = denominations_;
+    if (!makeChange(amount / 100, remaining)) throw std::runtime_error("Невозможно изъять выручку: кассета не содержит нужного набора номиналов.");
+    denominations_ = remaining; cash_ = std::max(0LL, cash_ - amount); revenue_ = 0; saveAll(); return amount;
 }
-
-bool VendingMachine::SwitchToWorking()
-{
-    if (m_state == MachineState::eBroken)
-    {
-        std::cout << "  [VendingMachine] ОТКАЗ: из «неисправен» нельзя сразу в «работает», сначала обслуживание\n";
-        return false;
-    }
-
-    if (m_state == MachineState::eWorking)
-    {
-        std::cout << "  [VendingMachine] автомат уже работает\n";
-        return false;
-    }
-
-    m_state = MachineState::eWorking;
-    std::cout << "  [VendingMachine] состояние -> " << ToString(m_state) << '\n';
-    return true;
 }
-
-void VendingMachine::ReportFault()
-{
-    if (m_state != MachineState::eWorking)
-    {
-        return;
-    }
-
-    m_state = MachineState::eBroken;
-    std::cout << "  [VendingMachine] обнаружен сбой! состояние -> " << ToString(m_state) << '\n';
-}
-
-void VendingMachine::AdvanceDay(int days)
-{
-    if (days > 0)
-    {
-        m_day += days;
-    }
-}
-
-OrderResult VendingMachine::CheckIngredient(std::string_view name, int amount) const
-{
-    const auto ingredient = FindIngredient(name);
-    if (ingredient == m_ingredients.cend())
-    {
-        return OrderResult::eIngredientMissing;
-    }
-    if (ingredient->IsExpired(m_day))
-    {
-        return OrderResult::eIngredientExpired;
-    }
-    if (!ingredient->CanProvide(amount, m_day))
-    {
-        return OrderResult::eIngredientShortage;
-    }
-    return OrderResult::eOk;
-}
-
-OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe& recipe, int price, int paid)
-{
-    std::cout << "  [VendingMachine] заказ: " << drinkName << ", цена " << price << ", внесено " << paid << '\n';
-
-    if (m_state != MachineState::eWorking)
-    {
-        return Reject(drinkName, price, OrderResult::eMachineNotWorking, ToString(m_state));
-    }
-
-    if (price <= 0 || paid < 0 || recipe.empty())
-    {
-        return Reject(drinkName, price, OrderResult::eInvalidOrder);
-    }
-
-    const auto badLine = std::ranges::find_if(recipe, [](const auto& line) { return line.second <= 0; });
-    if (badLine != recipe.end())
-    {
-        return Reject(drinkName, price, OrderResult::eInvalidOrder, badLine->first);
-    }
-
-    // Сначала проверяем всё, и только потом списываем (при неуспехе списания нет).
-    // [this] нужен, чтобы лямбда вызвала метод автомата и увидела его ингредиенты и текущий день.
-    const auto problem = std::ranges::find_if(recipe, [this](const auto& line) {
-        return CheckIngredient(line.first, line.second) != OrderResult::eOk;
-    });
-    if (problem != recipe.end())
-    {
-        return Reject(drinkName, price, CheckIngredient(problem->first, problem->second), problem->first);
-    }
-
-    if (m_cups <= 0)
-    {
-        return Reject(drinkName, price, OrderResult::eNoCups);
-    }
-
-    if (paid < price)
-    {
-        return Reject(drinkName, price, OrderResult::eInsufficientPayment);
-    }
-
-    const int change = paid - price;
-    if (change > m_changeBox)
-    {
-        return Reject(drinkName, price, OrderResult::eNoChange,
-                      "сумма " + std::to_string(paid) + " возвращена полностью");
-    }
-
-    std::cout << "  [VendingMachine] приготовление...\n";
-    std::ranges::for_each(recipe, [this](const auto& line) {
-        const auto ingredient = FindMutable(line.first);
-        if (ingredient != m_ingredients.end()) ingredient->Consume(line.second, m_day);
-    });
-
-    --m_cups;
-    m_changeBox -= change;
-    m_revenue += price;
-    m_journal.push_back("день " + std::to_string(m_day) + ": " + std::string(drinkName) + ", " + std::to_string(price) +
-                        " руб. — ВЫДАН (сдача " + std::to_string(change) + ")");
-
-    std::cout << "  [VendingMachine] напиток выдан, сдача " << change << '\n';
-    return OrderResult::eOk;
-}
-
-void VendingMachine::PrintState() const
-{
-    std::cout << "  Автомат '" << m_name << "': состояние: " << ToString(m_state) << ", день " << m_day << ", стаканов "
-              << m_cups << ", размен " << m_changeBox << ", выручка " << m_revenue << '\n';
-    for (const auto& ingredient : m_ingredients)
-    {
-        ingredient.Print(m_day);
-    }
-}
-
-void VendingMachine::PrintJournal() const
-{
-    std::cout << "  Журнал продаж (" << m_journal.size() << " зап.):\n";
-    for (const auto& line : m_journal)
-    {
-        std::cout << "    " << line << '\n';
-    }
-}
-
-} // namespace campus_vending

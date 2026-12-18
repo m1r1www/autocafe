@@ -1,4 +1,4 @@
-#	---	Результаты	компиляции	--
+﻿#	---	Результаты	компиляции	--
 *.o
 *.obj
 *.exe
@@ -34,3 +34,36 @@ cmake_install.cmake
 # C# build artifacts
 csharp/obj/
 csharp/bin/
+
+# Build artifacts
+*.exe
+*.dll
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.ilk
+*.out
+
+# Build directories
+/build/
+/cmake-build-*/
+
+# Runtime data
+/cpp/data/*.txt
+/cpp/data/*.dat
+/cpp/data/*.bin
+!/cpp/data/.gitkeep
+
+# IDE files
+.vscode/
+.idea/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+
+# OS files
+.DS_Store
+Thumbs.db
