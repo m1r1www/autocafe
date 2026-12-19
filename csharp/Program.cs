@@ -6,7 +6,7 @@ internal static class Program
     private static void Main()
     {
         OutputEncoding = System.Text.Encoding.UTF8;
-        WriteLine("=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 6 (C#) ===");
+        WriteLine("=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 7 (C#) ===");
 
         var machine = new VendingMachine("Вендинг в корпусе Б");
         var coffee = new CoffeeProduct("Капучино", 140, 8, 250, true,
@@ -80,6 +80,8 @@ internal static class Program
         WriteLine("Обычная цена: " + calculator.Calculate(140) + " руб.");
         calculator.SetPolicy(new StudentPricePolicy());
         WriteLine("Студенческая цена: " + calculator.Calculate(140) + " руб.");
+
+        Lab07Demonstration.Run(new BaseProduct[] { coffee, snack, meal }, machine);
 
         WriteLine("\n=== Конец программы ===");
     }

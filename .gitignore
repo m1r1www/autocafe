@@ -1,9 +1,12 @@
-#	---	Результаты	компиляции	--
+﻿#	---	Результаты	компиляции	--
 *.o
 *.obj
 *.exe
 *.out
 *.app
+# C# build artifacts
+csharp/bin/
+csharp/obj/
 #	---	Библиотеки	--
 *.a
 *.lib
