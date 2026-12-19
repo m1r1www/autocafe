@@ -1,19 +1,27 @@
-// Демонстрационная программа лабораторных работ 3–6. Университетский вендинг.
+// Демонстрационная программа лабораторных работ 3–7. Университетский вендинг.
 #include "base_product.hpp"
 #include "coffee_product.hpp"
+#include "fine_calculator.hpp"
 #include "instant_meal_product.hpp"
 #include "lendable_product.hpp"
+#include "loan_registry.hpp"
 #include "machine_operator.hpp"
+#include "payment.hpp"
 #include "snack_product.hpp"
 #include "rubles.hpp"
 #include "templates.hpp"
 #include "vending_machine.hpp"
 
+#include <algorithm>
 #include <array>
 #include <iostream>
+#include <list>
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -26,7 +34,7 @@ int main()
 #endif
     using namespace campus_vending;
 
-    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 6 ===\n";
+    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 7 ===\n";
 
     std::cout << "\n1. unique_ptr: один владелец и передача владения (ЛР 3)\n";
     {
@@ -117,13 +125,13 @@ int main()
     std::cout << "Цена после цепочки вызовов: " << coffee->GetPrice() << " руб.\n";
     std::cout << "Создано объектов BaseProduct: " << BaseProduct::GetCreatedCount() << '\n';
 
-    std::cout << "\n8. Массив unique_ptr<BaseProduct> и виртуальный деструктор\n";
+    std::cout << "\n8. Вектор unique_ptr<BaseProduct> и виртуальный деструктор (массив из ЛР 4, переведён в std::vector в ЛР 7)\n";
     {
-        std::array<std::unique_ptr<BaseProduct>, 3> shelf{
-            std::make_unique<CoffeeProduct>("Латте", 145, 5, 300, true),
-            std::make_unique<SnackProduct>("Ореховый батончик", 90, 7, 45),
-            std::make_unique<InstantMealProduct>("Овсяная каша", 95, 4, 3)
-        };
+        // Список инициализации здесь не подходит: он копирует элементы, а unique_ptr копировать нельзя.
+        std::vector<std::unique_ptr<BaseProduct>> shelf;
+        shelf.push_back(std::make_unique<CoffeeProduct>("Латте", 145, 5, 300, true));
+        shelf.push_back(std::make_unique<SnackProduct>("Ореховый батончик", 90, 7, 45));
+        shelf.push_back(std::make_unique<InstantMealProduct>("Овсяная каша", 95, 4, 3));
         for (const auto& item : shelf)
         {
             std::cout << item->Describe() << '\n';
@@ -237,6 +245,198 @@ int main()
     allLendable.TakeAll(coffeeCatalog);
     allLendable.TakeAll(snackCatalog);
     std::cout << "Общий каталог после шаблонного метода TakeAll<U>: " << allLendable.Size() << '\n';
+
+    std::cout << "\n16. Контейнеры: каталог автомата хранит базовый и производные классы (ЛР 7)\n";
+    auto hall = std::make_shared<VendingMachine>("Вендинг в корпусе А", 1);
+    {
+        auto latte = std::make_shared<CoffeeProduct>("Латте", 145, 5, 300, true);
+        auto bar = std::make_shared<SnackProduct>("Ореховый батончик", 90, 7, 45);
+        auto porridge = std::make_shared<InstantMealProduct>("Овсяная каша", 95, 4, 3);
+        auto reusableLatte = std::make_shared<LendableCoffee>("Латте в возвратном стакане", 160, 2, 250, true);
+        auto crisps = std::make_shared<SnackProduct>("Сухарики", 60, 0, 40); // уже закончились
+        latte->RegisterIn(*hall);
+        bar->RegisterIn(*hall);
+        porridge->RegisterIn(*hall);
+        reusableLatte->RegisterIn(*hall);
+        crisps->RegisterIn(*hall);
+    }
+
+    // span — окно на вектор автомата: ничего не копируется, вектор наружу не отдаётся.
+    const std::span<const std::shared_ptr<BaseProduct>> catalog = hall->GetProducts();
+    std::cout << "Товаров в каталоге (vector<shared_ptr<BaseProduct>>): " << catalog.size() << '\n';
+    // GetCategory() виртуальный: по указателю на базу вызывается версия наследника.
+    for (const auto& item : catalog.first(3)) // первые три элемента
+    {
+        std::cout << "  " << item->GetCategory() << ": " << item->GetName() << '\n';
+    }
+    const auto lendableCount = std::ranges::count_if(catalog, [](const auto& item) {
+        return dynamic_cast<const ILendable*>(item.get()) != nullptr; // объект производного класса с интерфейсом
+    });
+    std::cout << "Из них с возвратной упаковкой (dynamic_cast): " << lendableCount << '\n';
+
+    std::cout << "\n17. Алгоритмы над каталогом: sort, min/max_element, copy_if, any_of, views, erase_if (ЛР 7)\n";
+    std::cout << "Порядок по возрастанию цены (copy + sort):\n";
+    for (const auto& item : hall->SortedByPrice())
+    {
+        std::cout << "  " << item->GetPrice() << " руб. — " << item->GetName() << '\n';
+    }
+    if (const BaseProduct* cheapest = hall->FindCheapest())
+        std::cout << "min_element, самый дешёвый: " << cheapest->GetName() << '\n';
+    if (const BaseProduct* priciest = hall->FindMostExpensive())
+        std::cout << "max_element, самый дорогой: " << priciest->GetName() << '\n';
+    std::cout << "copy_if, товары до 100 руб.:";
+    for (const auto& item : hall->ProductsUpTo(100))
+    {
+        std::cout << " «" << item->GetName() << "»";
+    }
+    std::cout << '\n';
+    std::cout << std::boolalpha << "any_of, есть закончившийся товар: " << hall->HasSoldOut() << '\n';
+    std::cout << "map, остаток по категориям:\n";
+    for (const auto& [category, stock] : hall->StockByCategory())
+    {
+        std::cout << "  " << category << ": " << stock << '\n';
+    }
+    hall->PrintAvailableProducts(); // views::filter + views::transform
+    const std::size_t removedProducts = hall->RemoveSoldOut();
+    std::cout << "erase_if убрал закончившихся: " << removedProducts << ", в каталоге осталось: "
+              << hall->GetProducts().size() << ", закончившиеся есть: " << hall->HasSoldOut() << '\n';
+
+    std::cout << "\n18. Реестр выдач: vector, list, map и алгоритмы (ЛР 7)\n";
+    LoanRegistry registry{ 3, FineCalculator{ [](int days) { return DailyFine(Category::eRegular) * days; } } };
+    registry.AddLoan("Иванов", "Кофе в возвратном стакане");
+    registry.AddLoan("Петров", "Снек в возвратном контейнере", 12);
+    registry.AddLoan("Сидорова", "Кофе в возвратном стакане", 40);
+    registry.AddLoan("Козлов", "Кофе в возвратном стакане", 2);
+    registry.PrintLoans();
+    std::cout << "find_if, Иванов вернул стакан: " << registry.MarkReturned("Иванов", "Кофе в возвратном стакане")
+              << "; повторно: " << registry.MarkReturned("Иванов", "Кофе в возвратном стакане") << '\n';
+    registry.SortByCustomer();
+    std::cout << "После sort по фамилии:\n";
+    registry.PrintLoans();
+    if (const Loan* mostLate = registry.FindMostLate()) // используем сразу, пока реестр не менялся
+        std::cout << "max_element, дольше всех не возвращает: " << mostLate->customer << '\n';
+    std::cout << "copy_if, невозвращённых просрочек: " << registry.OverdueLoans().size()
+              << "; copy, копия всех выдач: " << registry.Archive().size() << '\n';
+
+    const std::vector<Rubles> fines = registry.CalculateFines(); // transform
+    std::cout << "transform, штраф по каждой выдаче:";
+    for (const Rubles fine : fines)
+    {
+        std::cout << ' ' << fine << ';';
+    }
+    std::cout << '\n';
+    std::cout << "span, сумма штрафов: " << Total(fines)
+              << "; первые три: " << Total(std::span{ fines }.first(3))
+              << "; суточные тарифы (array): " << Total(DAILY_FINE) << '\n';
+    std::cout << "any_of, просрочка больше 30 дней: " << registry.HasLongOverdue(30) << '\n';
+    registry.PrintDebtors(); // views::filter + views::transform
+    std::cout << "remove_if + erase, убрано возвращённых выдач: " << registry.RemoveReturned() << '\n';
+
+    registry.Enqueue("Сидорова");
+    registry.Enqueue("Иванов");
+    registry.Enqueue("Петров");
+    std::cout << "list, Петров в очереди: " << registry.IsWaiting("Петров")
+              << "; ушёл из очереди (std::erase): " << registry.LeaveQueue("Петров")
+              << "; ещё раз: " << registry.LeaveQueue("Петров") << '\n';
+    registry.SortQueue(); // list::sort: std::sort со списком не работает
+    registry.PrintQueue();
+
+    registry.AccrueFines();
+    registry.PrintDebts();
+
+    std::cout << "\n19. std::variant и std::visit: оплата штрафа (ЛР 7)\n";
+    {
+        const std::vector<Payment> payments{
+            Cash{ Rubles{ 50 } },
+            Card{ Rubles{ 400 }, "4421" },
+            Waiver{ "сотрудник" },
+        };
+        std::cout << "Способы оплаты:\n";
+        for (const Payment& payment : payments)
+        {
+            std::cout << "  " << payment << '\n'; // std::visit с набором лямбд Overloaded
+        }
+        Rubles paidTotal{};
+        std::ranges::for_each(payments, [&paidTotal](const Payment& payment) {
+            paidTotal += PaidAmount(payment); // обобщённая лямбда в std::visit, ветка if constexpr
+        });
+        std::cout << "Сумма денег по всем способам (списание — без суммы): " << paidTotal << '\n';
+
+        std::cout << "Погашение долгов:\n";
+        registry.Settle("Петров", payments[0]);   // наличные: долг уменьшается
+        registry.Settle("Сидорова", payments[1]); // карта: долг покрыт с запасом
+        registry.Settle("Петров", payments[2]);   // списание: остаток долга убран
+        registry.Settle("Козлов", payments[0]);   // долга у Козлова нет
+        registry.PrintDebts();
+    }
+
+    std::cout << "\n20. Захват переменных в лямбдах (ЛР 7)\n";
+    {
+        int limit = 10;
+        auto byValue = [limit](const Loan& loan) { return loan.overdueDays > limit; };      // копия: 10
+        auto byReference = [&limit](const Loan& loan) { return loan.overdueDays > limit; }; // ссылка на limit
+        limit = 30; // меняем переменную уже после создания обеих лямбд
+        const auto loans = registry.GetLoans();
+        std::cout << "limit = " << limit << ", по значению (видит 10): " << std::ranges::count_if(loans, byValue)
+                  << ", по ссылке (видит 30): " << std::ranges::count_if(loans, byReference) << '\n';
+        // Обе лямбды живут только в этом блоке, а limit объявлена раньше них: ссылка не повиснет.
+        std::cout << "[this] в методе класса, CountDebtors() использует поле m_graceDays: "
+                  << registry.CountDebtors() << '\n';
+    }
+
+    std::cout << "\n21. std::function в поле: поведение меняется лямбдой (ЛР 7)\n";
+    {
+        FineCalculator fineCalculator{ [](int days) { return DailyFine(Category::eRegular) * days; } };
+        std::cout << "Обычный посетитель, 12 дн.: " << fineCalculator.FineFor(12) << '\n';
+        // Студенческое правило: 5 руб. в день, но не больше 100 руб.
+        fineCalculator.SetPolicy([](int days) { return std::min(DailyFine(Category::eStudent) * days, Rubles{ 100 }); });
+        std::cout << "Студент, 12 дн.: " << fineCalculator.FineFor(12) << ", 40 дн.: " << fineCalculator.FineFor(40) << '\n';
+        fineCalculator.SetPolicy([](int days) { return DailyFine(Category::eStaff) * days; });
+        std::cout << "Сотрудник, 40 дн.: " << fineCalculator.FineFor(40) << '\n';
+
+        // Для сравнения, ЛР 5: то же «сменное поведение», но объектом и отдельным классом на правило.
+        std::cout << "ЛР 5, объект поведения StudentPricePolicy: цена 140 -> " << calculator.Calculate(140) << " руб.\n";
+
+        try
+        {
+            FineCalculator broken{ FineCalculator::Policy{} };
+            std::cout << broken.FineFor(1) << '\n';
+        }
+        catch (const std::invalid_argument& error)
+        {
+            std::cout << "Пустое правило отклонено: " << error.what() << '\n';
+        }
+
+        registry.SetFinePolicy([](int days) { return std::min(DailyFine(Category::eStudent) * days, Rubles{ 100 }); });
+        std::cout << "Штрафы реестра после смены правила на студенческое: " << Total(registry.CalculateFines()) << '\n';
+    }
+
+    std::cout << "\n22. Обобщённая лямбда (ЛР 7)\n";
+    {
+        auto printAll = [](const auto& container) {
+            for (const auto& element : container)
+            {
+                std::cout << element << "; ";
+            }
+            std::cout << '\n';
+        };
+        const std::vector<Rubles> sample{ Rubles{ 120 }, Rubles{ 45, 50 }, Rubles{ 15 } };
+        const std::list<std::string> names{ "Иванов", "Петров", "Сидорова" };
+        std::cout << "vector<Rubles>:      ";
+        printAll(sample);
+        std::cout << "list<string>:        ";
+        printAll(names);
+        std::cout << "array<Rubles, 3>:    ";
+        printAll(DAILY_FINE);
+
+        // C++20: имя параметра шаблона позволяет потребовать именно вектор.
+        auto describeVector = []<typename T>(const std::vector<T>& values) {
+            std::cout << "вектор из " << values.size() << " элем., наибольший: " << *std::ranges::max_element(values) << '\n';
+        };
+        describeVector(sample);
+        describeVector(std::vector<int>{ 7, 42, 13 });
+        // describeVector(names); // не компилируется: list не является vector
+    }
 
     std::cout << "\n=== Конец программы ===\n";
     return 0;

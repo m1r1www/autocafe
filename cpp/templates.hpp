@@ -2,13 +2,15 @@
 
 #include "lendable_product.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
-#include <array>
+#include <vector>
 
 namespace campus_vending
 {
@@ -28,74 +30,50 @@ template <Numeric T>
 }
 
 // Каталог принимает только конкретные классы, реализующие ILendable.
-// Товары хранятся в массиве фиксированного размера Capacity; число занятых мест лежит в счётчике.
-template <typename T, std::size_t Capacity = 16>
+template <typename T>
     requires std::derived_from<T, ILendable>
 class LendingCatalog
 {
 private:
-    std::array<std::unique_ptr<T>, Capacity> m_items{};
-    std::size_t m_count{ 0 };
+    std::vector<std::unique_ptr<T>> m_items{}; // владеет объектами; сами объекты при росте вектора не двигаются
 
 public:
-    LendingCatalog() = default;
-    LendingCatalog(const LendingCatalog&) = delete;
-    LendingCatalog& operator=(const LendingCatalog&) = delete;
-
-    // Массив уничтожил бы товары с конца; освобождаем их в порядке добавления.
-    ~LendingCatalog()
-    {
-        for (auto& item : m_items)
-            item.reset();
-    }
-
     void Add(std::unique_ptr<T> item)
     {
         if (!item) throw std::invalid_argument{"Нельзя добавить пустой товар"};
-        if (m_count == Capacity) throw std::length_error{"Каталог заполнен"};
-        m_items[m_count] = std::move(item);
-        ++m_count;
+        m_items.push_back(std::move(item));
     }
 
     [[nodiscard]] std::size_t Size() const noexcept
     {
-        return m_count;
+        return m_items.size();
     }
 
     [[nodiscard]] std::size_t CountAvailable() const
     {
-        std::size_t count = 0;
-        for (std::size_t i = 0; i < m_count; ++i)
-            if (m_items[i]->IsAvailable()) ++count;
-        return count;
+        return static_cast<std::size_t>(
+            std::ranges::count_if(m_items, [](const auto& item) { return item->IsAvailable(); }));
     }
 
     T& operator[](std::size_t index)
     {
-        if (index >= m_count) throw std::out_of_range{"Нет товара с таким номером"};
-        return *m_items[index];
+        return *m_items.at(index);
     }
 
-    // Передаёт все товары вызывающему и оставляет каталог пустым (свободные места массива — nullptr).
-    std::array<std::unique_ptr<T>, Capacity> ReleaseAll()
+    std::vector<std::unique_ptr<T>> ReleaseAll()
     {
-        std::array<std::unique_ptr<T>, Capacity> released = std::move(m_items);
-        m_count = 0;
+        std::vector<std::unique_ptr<T>> released;
+        released.swap(m_items);
         return released;
     }
 
     // U — отдельный параметр шаблона метода; элементы U должны быть T или наследниками T.
-    template <typename U, std::size_t OtherCapacity>
+    template <typename U>
         requires std::derived_from<U, T>
-    void TakeAll(LendingCatalog<U, OtherCapacity>& other)
+    void TakeAll(LendingCatalog<U>& other)
     {
-        if (m_count + other.Size() > Capacity) throw std::length_error{"В каталоге не хватает места"};
-
         auto released = other.ReleaseAll();
-        for (auto& item : released)
-        {
-            if (item) Add(std::move(item));
-        }
+        std::ranges::move(released, std::back_inserter(m_items));
     }
 };
 

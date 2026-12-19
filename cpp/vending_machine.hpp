@@ -2,14 +2,15 @@
 
 #include "ingredient.hpp"
 
-#include <array>
 #include <cstddef>
-#include <initializer_list>
+#include <deque>
+#include <map>
 #include <memory>
-#include <stdexcept>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace campus_vending
 {
@@ -40,57 +41,8 @@ enum class OrderResult
 [[nodiscard]] std::string_view ToString(MachineState state);
 [[nodiscard]] std::string_view ToString(OrderResult result);
 
-// Размеры массивов автомата. Контейнеры стандартной библиотеки не используются: данные лежат в массивах
-// фиксированного размера, а число занятых элементов хранится в отдельном счётчике.
-inline constexpr std::size_t MAX_INGREDIENTS = 16;
-inline constexpr std::size_t MAX_PRODUCTS = 32;
-inline constexpr std::size_t MAX_JOURNAL_ENTRIES = 64;
-inline constexpr std::size_t MAX_RECIPE_LINES = 8;
-
-// Рецепт: массив строк «название ингредиента — количество».
-class Recipe
-{
-public:
-    struct Line
-    {
-        std::string ingredient{};
-        int amount{ 0 };
-    };
-
-private:
-    std::array<Line, MAX_RECIPE_LINES> m_lines{};
-    std::size_t m_size{ 0 };
-
-public:
-    Recipe() = default;
-
-    Recipe(std::initializer_list<Line> lines)
-    {
-        if (lines.size() > MAX_RECIPE_LINES)
-        {
-            throw std::length_error{ "В рецепте слишком много строк" };
-        }
-        for (const Line& line : lines)
-        {
-            m_lines[m_size] = line;
-            ++m_size;
-        }
-    }
-
-    [[nodiscard]] std::size_t Size() const noexcept
-    {
-        return m_size;
-    }
-
-    [[nodiscard]] const Line& operator[](std::size_t index) const
-    {
-        if (index >= m_size)
-        {
-            throw std::out_of_range{ "Нет такой строки рецепта" };
-        }
-        return m_lines[index];
-    }
-};
+// Рецепт: пары «название ингредиента — количество».
+using Recipe = std::vector<std::pair<std::string, int>>;
 
 // Автомат: хранит ингредиенты (композиция), стаканы и размен, принимает заказы, ведёт журнал.
 // Следит за правилами: заказ только в рабочем состоянии; нет ингредиента, стакана, оплаты или размена — отказ;
@@ -101,21 +53,17 @@ private:
 
     std::string m_name{};
     MachineState m_state{ MachineState::eMaintenance }; // новый автомат ждёт загрузки оператором
-    std::array<std::unique_ptr<Ingredient>, MAX_INGREDIENTS> m_ingredients{}; // композиция: автомат единолично владеет ингредиентами
-    std::size_t m_ingredientCount{ 0 };
-    std::array<std::string, MAX_JOURNAL_ENTRIES> m_journal{};
-    std::size_t m_journalCount{ 0 };
-    std::array<std::shared_ptr<BaseProduct>, MAX_PRODUCTS> m_products{};
-    std::size_t m_productCount{ 0 };
+    std::deque<Ingredient> m_ingredients{};             // композиция; deque не перемещает элементы при росте
+    std::vector<std::string> m_journal{};               // записи только добавляются в конец
+    std::vector<std::shared_ptr<BaseProduct>> m_products{}; // базовый и производные классы: хранится указатель на базу
     int m_cups{ 0 };
     int m_changeBox{ 0 };
     int m_revenue{ 0 };
     int m_day{ 0 };
 
-    [[nodiscard]] Ingredient* FindMutable(std::string_view name);
-    [[nodiscard]] BaseProduct* LocateProduct(std::string_view name) const;
-    void AddJournalEntry(std::string entry);
+    [[nodiscard]] std::deque<Ingredient>::iterator FindMutable(std::string_view name);
     OrderResult Reject(std::string_view drinkName, int price, OrderResult result, std::string_view detail = {});
+    [[nodiscard]] OrderResult CheckIngredient(std::string_view name, int amount) const;
 
 public:
     VendingMachine(std::string_view name, int day);
@@ -137,6 +85,17 @@ public:
     bool SellProduct(std::string_view name, int paid);
     void PrintProducts() const;
 
+    // Алгоритмы над каталогом (ЛР 7).
+    [[nodiscard]] std::span<const std::shared_ptr<BaseProduct>> GetProducts() const;
+    [[nodiscard]] std::vector<std::shared_ptr<BaseProduct>> SortedByPrice() const;
+    [[nodiscard]] const BaseProduct* FindCheapest() const;
+    [[nodiscard]] const BaseProduct* FindMostExpensive() const;
+    [[nodiscard]] std::vector<std::shared_ptr<BaseProduct>> ProductsUpTo(int maxPrice) const;
+    [[nodiscard]] bool HasSoldOut() const;
+    [[nodiscard]] std::map<std::string, int> StockByCategory() const;
+    std::size_t RemoveSoldOut();
+    void PrintAvailableProducts() const;
+
     // Оформить заказ напитка по рецепту: проверки, оплата, сдача, списание, журнал.
     OrderResult OrderDrink(std::string_view drinkName, const Recipe& recipe, int price, int paid);
 
@@ -145,7 +104,7 @@ public:
 
     void AdvanceDay(int days);
 
-    [[nodiscard]] const Ingredient* FindIngredient(std::string_view name) const;
+    [[nodiscard]] std::deque<Ingredient>::const_iterator FindIngredient(std::string_view name) const;
 
     void PrintState() const;
     void PrintJournal() const;
@@ -180,14 +139,14 @@ public:
         return m_revenue;
     }
 
-    [[nodiscard]] std::size_t GetIngredientCount() const noexcept
+    [[nodiscard]] const std::deque<Ingredient>& GetIngredients() const
     {
-        return m_ingredientCount;
+        return m_ingredients;
     }
 
-    [[nodiscard]] std::size_t GetJournalSize() const noexcept
+    [[nodiscard]] const std::vector<std::string>& GetJournal() const
     {
-        return m_journalCount;
+        return m_journal;
     }
 };
 
