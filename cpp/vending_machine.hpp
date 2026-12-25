@@ -21,6 +21,7 @@ class VendingMachine {
     void saveAll() const;
     bool makeChange(long long amount, std::array<int, 11>& counts) const;
     void addBanknotes(long long amount, std::array<int, 11>& counts) const;
+    void addChangeBanknotes(long long amount, std::array<int, 11>& counts) const;
     void refreshProductStock();
     void refreshIngredientStock();
     int availableIngredientAmount(std::size_t index) const;

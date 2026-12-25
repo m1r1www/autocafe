@@ -97,13 +97,14 @@ void printCell(const std::string& value, std::size_t width, bool right = false) 
     if (!right && length < width) std::cout << std::string(width - length, ' ');
 }
 
-void printProductTable(const VendingMachine& machine) {
+void printProductTable(const VendingMachine& machine, bool buyerMode = false) {
     std::cout << "\n";
     printCell("№", 5); printCell("Наименование", 30); printCell("Категория", 17);
     printCell("Цена", 13, true); printCell("Остаток", 10, true); std::cout << "   Характеристики\n";
     std::cout << std::string(100, '-') << '\n';
+    int buyerNumber = 10;
     for (const auto& product : machine.products()) {
-        printCell(std::to_string(product->id()), 5);
+        printCell(std::to_string(buyerMode ? buyerNumber++ : product->id()), 5);
         printCell(product->name(), 30);
         printCell(categoryName(product->category()), 17);
         std::ostringstream priceText; priceText << product->price();
@@ -121,28 +122,6 @@ void showHeader(const VendingMachine& machine, const std::string& title) {
     std::cout << "===============================================================\n";
     std::cout << title << "\n";
     std::cout << "Состояние автомата: " << (machine.working() ? "РАБОТАЕТ" : "ОБСЛУЖИВАНИЕ") << "\n\n";
-}
-
-void customerMenu(VendingMachine& machine) {
-    for (;;) {
-        showHeader(machine, "                         МЕНЮ ПОКУПАТЕЛЯ");
-        std::cout << "1. Купить товар\n2. Посмотреть ассортимент\n0. Назад\n\n";
-        const int choice = readInt("Ваш выбор: ", 0, 2);
-        if (choice == 0) return;
-
-        showHeader(machine, choice == 1 ? "                         ПОКУПКА ТОВАРА" : "                       АССОРТИМЕНТ ТОВАРОВ");
-        printProductTable(machine);
-        if (choice == 1) {
-            const int id = readInt("Введите номер товара (0 — назад): ", 0);
-            if (id != 0) {
-                const int paid = readWholeRubles("Внесите сумму в рублях: ", 0);
-                std::string message;
-                if (machine.buy(id, Rubles(paid), message)) std::cout << "\n" << message << '\n';
-                else std::cout << "\nПокупка не выполнена: " << message << '\n';
-            }
-        }
-        pauseScreen();
-    }
 }
 
 void operatorMenu(VendingMachine& machine, std::string& operatorPassword) {
@@ -196,8 +175,19 @@ void operatorMenu(VendingMachine& machine, std::string& operatorPassword) {
             }
             case 5: {
                 const int amount = readWholeRubles("Сумма пополнения кассеты (руб.): ", 1);
+                static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+                const auto before = machine.denominations();
                 machine.addChange(Rubles(amount));
-                std::cout << "\nКассета размена пополнена.\n";
+                std::cout << "\nКассета размена пополнена. Распределение внесённой суммы:\n";
+                bool hasAddedDenominations = false;
+                for (std::size_t i = 0; i < machine.denominations().size(); ++i) {
+                    const int added = machine.denominations()[i] - before[i];
+                    if (added > 0) {
+                        std::cout << values[i] << " руб. — " << added << " шт.\n";
+                        hasAddedDenominations = true;
+                    }
+                }
+                if (!hasAddedDenominations) std::cout << "Номиналы не изменились.\n";
                 break;
             }
             case 6:
@@ -275,12 +265,30 @@ void operatorMenu(VendingMachine& machine, std::string& operatorPassword) {
 
 bool confirmExit() {
     for (;;) {
-        std::cout << "Вы уверены, что хотите выйти? (д/н): ";
-        std::string answer;
-        if (!std::getline(std::cin >> std::ws, answer)) return true;
-        if (answer == "д" || answer == "Д" || answer == "y" || answer == "Y") return true;
-        if (answer == "н" || answer == "Н" || answer == "n" || answer == "N") return false;
-        std::cout << "Введите «д» или «н».\n";
+        std::cout << "Вы уверены, что хотите выйти? (д/н или y/n): " << std::flush;
+#ifdef _WIN32
+        const HANDLE inputHandle = GetStdHandle(STD_INPUT_HANDLE);
+        DWORD mode = 0;
+        if (inputHandle != INVALID_HANDLE_VALUE && GetConsoleMode(inputHandle, &mode)) {
+            wchar_t buffer[128]{};
+            DWORD charactersRead = 0;
+            if (!ReadConsoleW(inputHandle, buffer, static_cast<DWORD>(std::size(buffer) - 1),
+                              &charactersRead, nullptr)) return true;
+
+            std::wstring answer(buffer, charactersRead);
+            while (!answer.empty() && (answer.back() == L'\r' || answer.back() == L'\n'))
+                answer.pop_back();
+            if (answer == L"д" || answer == L"Д" || answer == L"y" || answer == L"Y") return true;
+            if (answer == L"н" || answer == L"Н" || answer == L"n" || answer == L"N") return false;
+        } else
+#endif
+        {
+            std::string answer;
+            if (!std::getline(std::cin >> std::ws, answer)) return true;
+            if (answer == "\xD0\xB4" || answer == "\xD0\x94" || answer == "y" || answer == "Y") return true;
+            if (answer == "\xD0\xBD" || answer == "\xD0\x9D" || answer == "n" || answer == "N") return false;
+        }
+        std::cout << "Введите «д» (да), «н» (нет), y или n.\n";
     }
 }
 }
@@ -346,24 +354,34 @@ int main(int argc, char* argv[]) {
         VendingMachine machine(storage);
         std::string operatorPassword = MachineOperator::EnsurePassword();
         for (;;) {
-            showHeader(machine, "                           ГЛАВНОЕ МЕНЮ");
-            std::cout << "1. Перейти к покупке товаров\n2. Посмотреть ассортимент\n3. Войти как оператор\n0. Выход\n\n";
-            const int choice = readInt("Ваш выбор: ", 0, 3);
+            showHeader(machine, "                 МЕНЮ ПОКУПАТЕЛЯ — ВЫБОР ТОВАРА");
+            printProductTable(machine, true);
+            std::cout << "Введите номер товара для покупки.\n"
+                      << "1. Режим обслуживания оператора\n"
+                      << "0. Выход из программы\n"
+                      << "Нумерация товаров в этом меню начинается с 10.\n\n";
+            const int choice = readInt("Номер товара или пункт меню: ", 0,
+                                       static_cast<int>(machine.products().size()) + 9);
             if (choice == 0) {
                 clearScreen();
                 if (confirmExit()) { std::cout << "До свидания!\n"; break; }
                 continue;
             }
-            if (choice == 1) customerMenu(machine);
-            else if (choice == 2) {
-                showHeader(machine, "                       АССОРТИМЕНТ ТОВАРОВ");
-                printProductTable(machine);
-                pauseScreen();
-            } else if (choice == 3) {
+            if (choice == 1) {
                 showHeader(machine, "                         ВХОД ОПЕРАТОРА");
                 if (MachineOperator::Authenticate(operatorPassword)) operatorMenu(machine, operatorPassword);
                 else { std::cout << "Доступ запрещён.\n"; pauseScreen(); }
+                continue;
             }
+
+            const std::size_t productIndex = static_cast<std::size_t>(choice - 10);
+            if (productIndex >= machine.products().size()) continue;
+            const int productId = machine.products()[productIndex]->id();
+            const int paid = readWholeRubles("Внесите сумму в рублях: ", 0);
+            std::string message;
+            if (machine.buy(productId, Rubles(paid), message)) std::cout << "\n" << message << '\n';
+            else std::cout << "\nПокупка не выполнена: " << message << '\n';
+            pauseScreen();
         }
     } catch (const std::exception& error) {
         std::cerr << "Критическая ошибка: " << error.what() << '\n';

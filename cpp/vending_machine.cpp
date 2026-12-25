@@ -144,6 +144,28 @@ void VendingMachine::addBanknotes(long long amount, std::array<int, 11>& counts)
         amount -= static_cast<long long>(pieces) * values[i];
     }
 }
+void VendingMachine::addChangeBanknotes(long long amount, std::array<int, 11>& counts) const {
+    // При пополнении кассеты сразу раскладываем деньги по мелким номиналам.
+    // Пример: 5000 рублей -> 3x1000, 15x100 и 10x50.
+    const long long thousands = (amount * 60 / 100 / 1000) * 1000;
+    const long long hundreds = (amount * 30 / 100 / 100) * 100;
+    const long long fifties = (amount * 10 / 100 / 50) * 50;
+
+    counts[2] += static_cast<int>(thousands / 1000);
+    counts[5] += static_cast<int>(hundreds / 100);
+    counts[6] += static_cast<int>(fifties / 50);
+    amount -= thousands + hundreds + fifties;
+
+    // Остаток, который не попал в основные доли, также раскладывается
+    // по доступным небольшим номиналам, без банкнот 2000 и 5000 рублей.
+    static constexpr int values[] = {1000, 500, 200, 100, 50, 10, 5, 2, 1};
+    static constexpr std::size_t indices[] = {2, 3, 4, 5, 6, 7, 8, 9, 10};
+    for (std::size_t i = 0; i < std::size(values); ++i) {
+        const int pieces = static_cast<int>(amount / values[i]);
+        counts[indices[i]] += pieces;
+        amount -= static_cast<long long>(pieces) * values[i];
+    }
+}
 bool VendingMachine::makeChange(long long amount, std::array<int, 11>& counts) const {
     static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
     std::array<int, 11> result{};
@@ -192,7 +214,7 @@ void VendingMachine::restockIngredient(std::size_t index,int amount,const std::s
 }
 void VendingMachine::setPrice(int id,Rubles price) { if(!price.positive()) throw std::invalid_argument("Цена должна быть положительной"); for(auto& p:products_) if(p->id()==id){p->setPrice(price);saveAll();return;} throw std::runtime_error("Товар не найден"); }
 void VendingMachine::setWorking(bool value){working_=value;saveAll();}
-void VendingMachine::addChange(Rubles amount){if(!amount.positive())throw std::invalid_argument("Сумма должна быть положительной");addBanknotes(amount.whole(),denominations_);cash_+=amount.kopecks();saveAll();}
+void VendingMachine::addChange(Rubles amount){if(!amount.positive())throw std::invalid_argument("Сумма должна быть положительной");addChangeBanknotes(amount.whole(),denominations_);cash_+=amount.kopecks();saveAll();}
 void VendingMachine::addProduct(std::shared_ptr<BaseProduct> p){if(!p)throw std::invalid_argument("Пустой товар");products_.push_back(std::move(p));saveAll();}
 void VendingMachine::addIngredient(Ingredient i){ingredients_.push_back(std::move(i));saveAll();}
 int VendingMachine::expiredBatchCount() const { const auto today=currentDate(); int count=0; for(const auto& b:productBatches_)if(b.quantity>0&&b.expiryDate<today)++count; for(const auto& b:ingredientBatches_)if(b.quantity>0&&b.expiryDate<today)++count; return count; }
