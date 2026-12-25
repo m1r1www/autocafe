@@ -88,7 +88,15 @@ VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
         }), ingredientBatches_.end());
     storage_.loadSales(sales_); storage_.loadMachine(cash_,revenue_,working_);
     std::vector<int> savedDenominations;
-    if (storage_.loadDenominations(savedDenominations)) {
+    bool validDenominations = storage_.loadDenominations(savedDenominations);
+    if (validDenominations) {
+        static constexpr long long values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+        long long denominationTotal = 0;
+        for (std::size_t i = 0; i < denominations_.size(); ++i)
+            denominationTotal += static_cast<long long>(savedDenominations[i]) * values[i] * 100;
+        validDenominations = denominationTotal == cash_;
+    }
+    if (validDenominations) {
         for (std::size_t i = 0; i < denominations_.size(); ++i) denominations_[i] = savedDenominations[i];
     } else {
         // Начальная кассета содержит и крупные купюры, и мелочь для сдачи.
@@ -202,8 +210,30 @@ void VendingMachine::printProducts(std::ostream& out) const {
     for(const auto& p:products_){printCell(out,std::to_string(p->id()),5);printCell(out,p->name(),30);printCell(out,categoryName(p->category()),17);std::ostringstream price;price<<p->price();printCell(out,price.str(),13,true);printCell(out,std::to_string(p->stock()),10,true);out<<"  "<<p->details()<<'\n';}out<<std::string(100,'-')<<'\n';
 }
 void VendingMachine::printIngredients(std::ostream& out) const {
-    out<<"\nИНГРЕДИЕНТЫ И РАСХОДНЫЕ МАТЕРИАЛЫ\n";printCell(out,"№",5);printCell(out,"Наименование",25);printCell(out,"Количество, ед.",29,true);printCell(out,"Доступные партии",22);out<<'\n';out<<std::string(85,'-')<<'\n';
-    for(std::size_t i=0;i<ingredients_.size();++i){int batches=0;for(const auto& b:ingredientBatches_)if(b.ownerId==static_cast<int>(i)&&b.quantity>0&&b.expiryDate>=currentDate())++batches;printCell(out,std::to_string(i+1),5);printCell(out,ingredients_[i].name,25);printCell(out,std::to_string(ingredients_[i].amount) + " " + ingredients_[i].unit,29,true);printCell(out,std::to_string(batches),22);out<<'\n';}out<<std::string(85,'-')<<'\n';
+    // Явные разделители не дают соседним столбцам сливаться даже при длинных значениях.
+    constexpr std::size_t numberWidth = 5;
+    constexpr std::size_t nameWidth = 25;
+    constexpr std::size_t amountWidth = 20;
+    constexpr std::size_t batchesWidth = 18;
+
+    out << "\nИНГРЕДИЕНТЫ И РАСХОДНЫЕ МАТЕРИАЛЫ\n";
+    printCell(out, "№", numberWidth); out << " | ";
+    printCell(out, "Наименование", nameWidth); out << " | ";
+    printCell(out, "Количество, ед.", amountWidth); out << " | ";
+    printCell(out, "Доступные партии", batchesWidth); out << '\n';
+    out << std::string(numberWidth + nameWidth + amountWidth + batchesWidth + 9, '-') << '\n';
+
+    for (std::size_t i = 0; i < ingredients_.size(); ++i) {
+        int batches = 0;
+        for (const auto& batch : ingredientBatches_) {
+            if (batch.ownerId == static_cast<int>(i) && batch.quantity > 0 && batch.expiryDate >= currentDate()) ++batches;
+        }
+        printCell(out, std::to_string(i + 1), numberWidth); out << " | ";
+        printCell(out, ingredients_[i].name, nameWidth); out << " | ";
+        printCell(out, std::to_string(ingredients_[i].amount) + " " + ingredients_[i].unit, amountWidth, true); out << " | ";
+        printCell(out, std::to_string(batches), batchesWidth, true); out << '\n';
+    }
+    out << std::string(numberWidth + nameWidth + amountWidth + batchesWidth + 9, '-') << '\n';
 }
 void VendingMachine::printBatches(std::ostream& out) const {
     const auto today = currentDate();

@@ -1,62 +1,42 @@
-﻿#	---	Результаты	компиляции	--
+﻿# --- Результаты компиляции ---
 *.o
 *.obj
 *.exe
 *.out
 *.app
-#	---	Библиотеки	--
+
+# --- Библиотеки ---
 *.a
 *.lib
 *.so
 *.so.*
 *.dll
 *.dylib
-#	---	Отладочная	информация	--
+
+# --- Отладочная информация ---
 *.pdb
 *.idb
 *.ilk
-#	---	Папки	сборки	--
+
+# --- Папки сборки ---
 build/
 Debug/
 Release/
 x64/
 out/
-#	---	Служебные	файлы	IDE	--
-.vs/
-.vscode/
-.idea/
-*.user
-#	---	CMake	--
+cmake-build-*/
+
+# --- CMake ---
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 
-# C# build artifacts
+# --- C# build artifacts ---
 csharp/obj/
 csharp/bin/
 
-# Build artifacts
-*.exe
-*.dll
-*.o
-*.obj
-*.a
-*.lib
-*.pdb
-*.ilk
-*.out
-
-# Build directories
-/build/
-/cmake-build-*/
-
-# Runtime data
-/cpp/data/*.txt
-/cpp/data/*.dat
-/cpp/data/*.bin
-!/cpp/data/.gitkeep
-
-# IDE files
+# --- Служебные файлы IDE ---
+.vs/
 .vscode/
 .idea/
 *.user
@@ -64,6 +44,12 @@ csharp/bin/
 *.VC.db
 *.VC.VC.opendb
 
-# OS files
+# --- Runtime data ---
+/cpp/data/*.txt
+/cpp/data/*.dat
+/cpp/data/*.bin
+!/cpp/data/.gitkeep
+
+# --- OS files ---
 .DS_Store
 Thumbs.db

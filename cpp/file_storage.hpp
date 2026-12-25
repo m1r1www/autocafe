@@ -31,8 +31,5 @@ public:
     void saveMachine(long long cash, long long revenue, bool working) const;
     bool loadDenominations(std::vector<int>& counts) const;
     void saveDenominations(const std::vector<int>& counts) const;
-    bool loadPasswordHash(std::string& hash) const;
-    void savePasswordHash(const std::string& hash) const;
 };
-std::string hashPassword(const std::string& password);
 }

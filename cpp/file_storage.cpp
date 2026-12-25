@@ -52,11 +52,23 @@ void FileStorage::saveIngredientBatches(const std::vector<StockBatch>& batches) 
 
 bool FileStorage::loadSales(std::vector<Sale>& v) const { std::ifstream f(dir_/"sales.txt"); if(!f)return false; v.clear(); std::string date,name; long long p,paid,ch; while(f>>std::quoted(date)>>std::quoted(name)>>p>>paid>>ch)v.push_back({date,name,Rubles(p),Rubles(paid),Rubles(ch)}); return true; }
 void FileStorage::appendSale(const Sale&s) const { ensure(); std::ofstream f(dir_/"sales.txt",std::ios::app); f<<std::quoted(s.date)<<' '<<std::quoted(s.product)<<' '<<s.price.whole()<<' '<<s.paid.whole()<<' '<<s.change.whole()<<'\n'; }
-bool FileStorage::loadMachine(long long&c,long long&r,bool&w) const { std::ifstream f(dir_/"machine.txt"); int x; if(!(f>>c>>r>>x))return false; w=x!=0; return true; }
+bool FileStorage::loadMachine(long long& c, long long& r, bool& w) const {
+ std::ifstream f(dir_ / "machine.txt");
+ long long loadedCash = 0, loadedRevenue = 0; int x = 0;
+ if (!(f >> loadedCash >> loadedRevenue >> x) || loadedCash < 0 || loadedRevenue < 0 || loadedRevenue > loadedCash || (x != 0 && x != 1)) return false;
+ c = loadedCash; r = loadedRevenue; w = x != 0;
+ return true;
+}
 void FileStorage::saveMachine(long long c,long long r,bool w) const { ensure(); std::ofstream f(dir_/"machine.txt"); f<<c<<' '<<r<<' '<<(w?1:0)<<'\n'; }
-bool FileStorage::loadDenominations(std::vector<int>& counts) const { std::ifstream f(dir_/"cash_denominations.txt"); if(!f) return false; counts.clear(); int value; while(f>>value) counts.push_back(value); return counts.size()==11; }
+bool FileStorage::loadDenominations(std::vector<int>& counts) const {
+ std::ifstream f(dir_ / "cash_denominations.txt");
+ if (!f) return false;
+ counts.clear(); int value;
+ while (f >> value) {
+  if (value < 0) return false;
+  counts.push_back(value);
+ }
+ return counts.size() == 11;
+}
 void FileStorage::saveDenominations(const std::vector<int>& counts) const { ensure(); std::ofstream f(dir_/"cash_denominations.txt",std::ios::trunc); for(int value:counts) f<<value<<' '; f<<'\n'; }
-bool FileStorage::loadPasswordHash(std::string&h) const { std::ifstream f(dir_/"operator.txt"); return static_cast<bool>(f>>h); }
-void FileStorage::savePasswordHash(const std::string&h) const { ensure(); std::ofstream f(dir_/"operator.txt",std::ios::trunc); f<<h<<'\n'; }
-std::string hashPassword(const std::string&s) { std::uint64_t h=14695981039346656037ull; for(unsigned char c:s){h^=c;h*=1099511628211ull;} std::ostringstream o;o<<std::hex<<h;return o.str(); }
 }

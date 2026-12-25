@@ -1,6 +1,7 @@
 #include "vending_machine.hpp"
 #include "machine_operator.hpp"
 #include <algorithm>
+#include <charconv>
 #include <clocale>
 #include <cstdlib>
 #include <filesystem>
@@ -28,20 +29,43 @@ void clearScreen() {
 
 void pauseScreen() {
     std::cout << "\nНажмите Enter, чтобы продолжить...";
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    if (!std::cin) { std::cin.clear(); }
-    std::cin.get();
+    std::string line;
+    std::getline(std::cin, line);
 }
 
 int readInt(const std::string& prompt, int min = 0, int max = 1000000) {
     for (;;) {
         std::cout << prompt;
+        std::string line;
+        if (!std::getline(std::cin >> std::ws, line)) return 0;
+
         int value{};
-        if (std::cin >> value && value >= min && value <= max) return value;
-        if (std::cin.eof()) return 0;
+        const char* begin = line.data();
+        const char* end = begin + line.size();
+        const auto result = std::from_chars(begin, end, value);
+        if (result.ec == std::errc{} && result.ptr == end && value >= min && value <= max) return value;
+
         std::cout << "Некорректный ввод. Введите целое число от " << min << " до " << max << ".\n";
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+}
+
+int readWholeRubles(const std::string& prompt, int min = 0, int max = 1000000) {
+    for (;;) {
+        std::cout << prompt;
+        std::string line;
+        if (!std::getline(std::cin >> std::ws, line)) return 0;
+
+        if (line.find('.') != std::string::npos || line.find(',') != std::string::npos) {
+            std::cout << "Автомат не принимает копейки. Введите сумму целым числом рублей.\n";
+            continue;
+        }
+
+        int value{};
+        const char* begin = line.data();
+        const char* end = begin + line.size();
+        const auto result = std::from_chars(begin, end, value);
+        if (result.ec == std::errc{} && result.ptr == end && value >= min && value <= max) return value;
+        std::cout << "Некорректная сумма. Введите целое число от " << min << " до " << max << " рублей.\n";
     }
 }
 
@@ -111,7 +135,7 @@ void customerMenu(VendingMachine& machine) {
         if (choice == 1) {
             const int id = readInt("Введите номер товара (0 — назад): ", 0);
             if (id != 0) {
-                const int paid = readInt("Внесите сумму в рублях: ", 0);
+                const int paid = readWholeRubles("Внесите сумму в рублях: ", 0);
                 std::string message;
                 if (machine.buy(id, Rubles(paid), message)) std::cout << "\n" << message << '\n';
                 else std::cout << "\nПокупка не выполнена: " << message << '\n';
@@ -121,7 +145,7 @@ void customerMenu(VendingMachine& machine) {
     }
 }
 
-void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& passwordHash) {
+void operatorMenu(VendingMachine& machine, std::string& operatorPassword) {
     for (;;) {
         showHeader(machine, "                         ПАНЕЛЬ ОПЕРАТОРА");
         std::cout << "1. Просмотреть товары и ингредиенты\n"
@@ -146,7 +170,7 @@ void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& pa
                 const int amount = readInt("Количество новой партии: ", 1);
                 std::string expiry;
                 std::cout << "Дата окончания срока годности (ГГГГ-ММ-ДД): ";
-                std::cin >> expiry;
+                std::getline(std::cin >> std::ws, expiry);
                 machine.restockProduct(id, amount, expiry);
                 std::cout << "\nНовая партия товара успешно добавлена.\n";
                 break;
@@ -157,7 +181,7 @@ void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& pa
                 const int amount = readInt("Количество новой партии: ", 1);
                 std::string expiry;
                 std::cout << "Дата окончания срока годности (ГГГГ-ММ-ДД): ";
-                std::cin >> expiry;
+                std::getline(std::cin >> std::ws, expiry);
                 machine.restockIngredient(static_cast<std::size_t>(index), amount, expiry);
                 std::cout << "\nНовая партия ингредиента успешно добавлена.\n";
                 break;
@@ -165,13 +189,13 @@ void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& pa
             case 4: {
                 printProductTable(machine);
                 const int id = readInt("Номер товара: ", 1);
-                const int price = readInt("Новая цена (руб.): ", 1);
+                const int price = readWholeRubles("Новая цена (руб.): ", 1);
                 machine.setPrice(id, Rubles(price));
                 std::cout << "\nЦена успешно изменена.\n";
                 break;
             }
             case 5: {
-                const int amount = readInt("Сумма пополнения кассеты (руб.): ", 1);
+                const int amount = readWholeRubles("Сумма пополнения кассеты (руб.): ", 1);
                 machine.addChange(Rubles(amount));
                 std::cout << "\nКассета размена пополнена.\n";
                 break;
@@ -228,8 +252,8 @@ void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& pa
                 break;
             case 14: {
                 std::string from, to;
-                std::cout << "Начальная дата (ГГГГ-ММ-ДД): "; std::cin >> from;
-                std::cout << "Конечная дата (ГГГГ-ММ-ДД): "; std::cin >> to;
+                std::cout << "Начальная дата (ГГГГ-ММ-ДД): "; std::getline(std::cin >> std::ws, from);
+                std::cout << "Конечная дата (ГГГГ-ММ-ДД): "; std::getline(std::cin >> std::ws, to);
                 if (!isValidDate(from) || !isValidDate(to) || from > to)
                     std::cout << "Некорректный период. Проверьте даты и их порядок.\n";
                 else machine.printFinancialReport(std::cout, from, to);
@@ -239,7 +263,7 @@ void operatorMenu(VendingMachine& machine, FileStorage& storage, std::string& pa
                 machine.printSalesRanking(std::cout);
                 break;
             case 16:
-                MachineOperator::ChangePassword(storage, passwordHash);
+                MachineOperator::ChangePassword(operatorPassword);
                 break;
             }
         } catch (const std::exception& error) {
@@ -253,9 +277,7 @@ bool confirmExit() {
     for (;;) {
         std::cout << "Вы уверены, что хотите выйти? (д/н): ";
         std::string answer;
-        std::cin >> answer;
-        if (!std::cin) return true;
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        if (!std::getline(std::cin >> std::ws, answer)) return true;
         if (answer == "д" || answer == "Д" || answer == "y" || answer == "Y") return true;
         if (answer == "н" || answer == "Н" || answer == "n" || answer == "N") return false;
         std::cout << "Введите «д» или «н».\n";
@@ -322,7 +344,7 @@ int main(int argc, char* argv[]) {
         }
         FileStorage storage;
         VendingMachine machine(storage);
-        std::string passwordHash = MachineOperator::EnsurePassword(storage);
+        std::string operatorPassword = MachineOperator::EnsurePassword();
         for (;;) {
             showHeader(machine, "                           ГЛАВНОЕ МЕНЮ");
             std::cout << "1. Перейти к покупке товаров\n2. Посмотреть ассортимент\n3. Войти как оператор\n0. Выход\n\n";
@@ -339,7 +361,7 @@ int main(int argc, char* argv[]) {
                 pauseScreen();
             } else if (choice == 3) {
                 showHeader(machine, "                         ВХОД ОПЕРАТОРА");
-                if (MachineOperator::Authenticate(passwordHash)) operatorMenu(machine, storage, passwordHash);
+                if (MachineOperator::Authenticate(operatorPassword)) operatorMenu(machine, operatorPassword);
                 else { std::cout << "Доступ запрещён.\n"; pauseScreen(); }
             }
         }
