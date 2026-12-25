@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+<rect width="960" height="560" fill="#ffffff"/>
+<polyline points="60.0,200.0 150.0,200.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="139.0,205.5 150.0,200.0 139.0,194.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="350.0,180.0 600.0,180.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="589.0,185.5 600.0,180.0 589.0,174.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="475.0" y="150.8" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">SwitchToWorking()</text>
+<text x="475.0" y="165.2" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">[состояние ≠ eBroken]</text>
+<polyline points="600.0,212.0 350.0,212.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="361.0,206.5 350.0,212.0 361.0,217.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="475.0" y="224.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">SwitchToMaintenance()</text>
+<polyline points="700.0,240.0 700.0,425.0 575.0,425.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="586.0,419.5 575.0,425.0 586.0,430.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="755.0" y="395.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">ReportFault()</text>
+<polyline points="375.0,425.0 250.0,425.0 250.0,240.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="255.5,251.0 250.0,240.0 244.5,251.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="175.0" y="395.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">SwitchToMaintenance()</text>
+<circle cx="50.0" cy="200.0" r="9" fill="#222"/>
+<rect x="150.0" y="150.0" width="200" height="90" rx="14" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="250.0" y="187.8" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">На обслуживании</text>
+<text x="250.0" y="202.2" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">eMaintenance</text>
+<rect x="600.0" y="150.0" width="200" height="90" rx="14" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="700.0" y="187.8" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Работает</text>
+<text x="700.0" y="202.2" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">eWorking</text>
+<rect x="375.0" y="380.0" width="200" height="90" rx="14" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="475.0" y="417.8" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Неисправен</text>
+<text x="475.0" y="432.2" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">eBroken</text>
+<polygon points="560.0,480.0 882.0,480.0 892.0,490.0 892.0,520.0 560.0,520.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="882.0,480.0 882.0,490.0 892.0,490.0" fill="none" stroke="#c9a94a"/>
+<text x="568.0" y="492.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Переход «Неисправен» → «Работает» запрещён:</text>
+<text x="568.0" y="506.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">выход только через «На обслуживании»</text>
+</svg>
