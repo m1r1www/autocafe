@@ -1,0 +1,5 @@
+*.exe
+autocafe
+*.o
+/data/*.txt
+!/data/.gitkeep
