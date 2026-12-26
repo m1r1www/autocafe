@@ -22,7 +22,7 @@ private:
 public:
     explicit MachineOperator(std::string_view name);
     MachineOperator(std::string_view name, const std::shared_ptr<VendingMachine>& machine);
-    ~MachineOperator();
+    ~MachineOperator() noexcept;
 
     bool Assign(const std::shared_ptr<VendingMachine>& machine);
     bool Unassign(const std::shared_ptr<VendingMachine>& machine);

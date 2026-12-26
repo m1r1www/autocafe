@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="910" viewBox="0 0 1110 910">
+<rect width="1110" height="910" fill="#ffffff"/>
+<rect x="190.0" y="15.0" width="895.0" height="885.0" fill="none" stroke="#444" stroke-width="1.4"/>
+<text x="637.5" y="31.0" text-anchor="middle" font-family="DejaVu Sans" font-size="14" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Университетский вендинг-автомат</text>
+<polyline points="95.0,400.0 225.0,400.0 225.0,150.0 255.0,150.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,400.0 225.0,400.0 225.0,285.0 285.0,285.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,400.0 225.0,400.0 225.0,370.0 270.0,370.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,400.0 225.0,400.0 225.0,470.0 270.0,470.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,400.0 225.0,400.0 225.0,575.0 270.0,575.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,400.0 225.0,400.0 225.0,660.0 285.0,660.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,800.0 225.0,800.0 225.0,760.0 255.0,760.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="95.0,800.0 225.0,800.0 225.0,845.0 270.0,845.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="825.0,81.8 536.5,128.1" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="546.5,120.9 536.5,128.1 548.3,131.8" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="740.8" y="83.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«extend»</text>
+<polyline points="844.4,267.4 524.9,183.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="537.0,180.5 524.9,183.0 534.2,191.1" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="744.7" y="247.2" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«extend»</text>
+<polyline points="805.0,470.0 530.0,470.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="541.0,464.5 530.0,470.0 541.0,475.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="667.5" y="482.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«extend»</text>
+<polyline points="504.2,195.2 868.0,353.1" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="855.7,353.8 868.0,353.1 860.1,343.7" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="711.1" y="286.1" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«include»</text>
+<polyline points="495.8,302.2 828.7,361.8" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="816.9,365.3 828.7,361.8 818.8,354.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="662.2" y="344.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«include»</text>
+<polyline points="749.0,116.0 680.8,105.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="769.5,204.0 684.7,225.2" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="674.0,438.0 667.5,470.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<circle cx="80.0" cy="378.0" r="7" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<path d="M80.0,385.0 V408.0 M66.0,394.0 H94.0 M80.0,408.0 L68.0,428.0 M80.0,408.0 L92.0,428.0" stroke="#222" stroke-width="1.3" fill="none"/>
+<text x="80.0" y="444.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Покупатель</text>
+<circle cx="80.0" cy="778.0" r="7" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<path d="M80.0,785.0 V808.0 M66.0,794.0 H94.0 M80.0,808.0 L68.0,828.0 M80.0,808.0 L92.0,828.0" stroke="#222" stroke-width="1.3" fill="none"/>
+<text x="80.0" y="844.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Оператор</text>
+<ellipse cx="400.0" cy="150.0" rx="145.0" ry="65.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="118.8" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Купить напиток</text>
+<line x1="257.9" y1="137.0" x2="542.1" y2="137.0" stroke="#222"/>
+<text x="400.0" y="144.5" text-anchor="middle" font-family="DejaVu Sans" font-size="10" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">extension points:</text>
+<text x="400.0" y="157.0" text-anchor="middle" font-family="DejaVu Sans" font-size="10" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">отказ в заказе</text>
+<text x="400.0" y="169.5" text-anchor="middle" font-family="DejaVu Sans" font-size="10" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">отмена после оплаты</text>
+<ellipse cx="400.0" cy="285.0" rx="115.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="285.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Купить готовый товар</text>
+<ellipse cx="400.0" cy="370.0" rx="130.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="370.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Просмотреть доступные товары</text>
+<ellipse cx="400.0" cy="470.0" rx="130.0" ry="42.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="449.8" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Взять возвратную упаковку</text>
+<line x1="272.6" y1="461.6" x2="527.4" y2="461.6" stroke="#222"/>
+<text x="400.0" y="468.4" text-anchor="middle" font-family="DejaVu Sans" font-size="10" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">extension points:</text>
+<text x="400.0" y="480.9" text-anchor="middle" font-family="DejaVu Sans" font-size="10" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">упаковка занята</text>
+<ellipse cx="400.0" cy="575.0" rx="130.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="575.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Вернуть возвратную упаковку</text>
+<ellipse cx="400.0" cy="660.0" rx="115.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="660.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Погасить штраф</text>
+<ellipse cx="400.0" cy="760.0" rx="145.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="760.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Провести техническое обслуживание</text>
+<ellipse cx="400.0" cy="845.0" rx="130.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="400.0" y="845.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Просмотреть журнал продаж</text>
+<ellipse cx="930.0" cy="65.0" rx="125.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="930.0" y="65.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Предложить доступные напитки</text>
+<ellipse cx="930.0" cy="290.0" rx="125.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="930.0" y="290.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Вернуть внесённую сумму</text>
+<ellipse cx="930.0" cy="380.0" rx="125.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="930.0" y="380.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Записать операцию в журнал</text>
+<ellipse cx="930.0" cy="470.0" rx="125.0" ry="31.0" fill="#fff" stroke="#222" stroke-width="1.3"/>
+<text x="930.0" y="470.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">Встать в очередь на упаковку</text>
+<polygon points="640.0,116.0 848.0,116.0 858.0,126.0 858.0,156.0 640.0,156.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="848.0,116.0 848.0,126.0 858.0,126.0" fill="none" stroke="#c9a94a"/>
+<text x="648.0" y="128.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">condition: {заказ невыполним}</text>
+<text x="648.0" y="142.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">extension point: отказ в заказе</text>
+<polygon points="640.0,164.0 889.0,164.0 899.0,174.0 899.0,204.0 640.0,204.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="889.0,164.0 889.0,174.0 899.0,174.0" fill="none" stroke="#c9a94a"/>
+<text x="648.0" y="176.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">condition: {отмена после оплаты}</text>
+<text x="648.0" y="190.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">extension point: отмена после оплаты</text>
+<polygon points="560.0,398.0 778.0,398.0 788.0,408.0 788.0,438.0 560.0,438.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="778.0,398.0 778.0,408.0 788.0,408.0" fill="none" stroke="#c9a94a"/>
+<text x="568.0" y="410.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">condition: {упаковка занята}</text>
+<text x="568.0" y="424.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">extension point: упаковка занята</text>
+</svg>

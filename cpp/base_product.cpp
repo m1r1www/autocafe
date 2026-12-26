@@ -31,6 +31,7 @@ BaseProduct::BaseProduct(std::string_view name, int price, int stock,
     , m_inventoryNumber{ NextInventoryNumber() }
     , m_details{ details ? std::move(details) : std::make_shared<ProductDetails>() }
 {
+    if (m_details->description.empty()) m_details->description = "Описание отсутствует";
     if (m_price < 0) m_price = 0;
     if (m_stock < 0) m_stock = 0;
     std::cout << "[BaseProduct] создан: " << m_name << " №" << m_inventoryNumber << '\n';
@@ -58,13 +59,14 @@ BaseProduct::BaseProduct(const BaseProduct& other, ShallowCopyTag)
     std::cout << "[BaseProduct] поверхностная копия: " << m_name << " №" << m_inventoryNumber << '\n';
 }
 
-BaseProduct::BaseProduct(BaseProduct&& other) noexcept
+BaseProduct::BaseProduct(BaseProduct&& other)
     : m_name{ std::move(other.m_name) }
     , m_price{ other.m_price }
     , m_stock{ other.m_stock }
     , m_inventoryNumber{ NextInventoryNumber() }
     , m_details{ std::move(other.m_details) }
 {
+    other.m_name = "Перемещённый объект";
     other.m_price = 0;
     other.m_stock = 0;
     std::cout << "[BaseProduct] перемещение, новый объект №" << m_inventoryNumber << '\n';
@@ -82,7 +84,7 @@ BaseProduct& BaseProduct::operator=(const BaseProduct& other)
     return *this;
 }
 
-BaseProduct& BaseProduct::operator=(BaseProduct&& other) noexcept
+BaseProduct& BaseProduct::operator=(BaseProduct&& other)
 {
     if (this != &other)
     {
@@ -90,13 +92,14 @@ BaseProduct& BaseProduct::operator=(BaseProduct&& other) noexcept
         m_price = other.m_price;
         m_stock = other.m_stock;
         m_details = std::move(other.m_details);
+        other.m_name = "Перемещённый объект";
         other.m_price = 0;
         other.m_stock = 0;
     }
     return *this;
 }
 
-BaseProduct::~BaseProduct()
+BaseProduct::~BaseProduct() noexcept
 {
     std::cout << "[BaseProduct] уничтожается: " << m_name << " №" << m_inventoryNumber << '\n';
 }

@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <iostream>
+#include <iterator>
+#include <ranges>
 
 namespace campus_vending
 {
@@ -54,7 +56,7 @@ VendingMachine::VendingMachine(std::string_view name, int day)
     std::cout << "  [VendingMachine] создан: " << m_name << " (состояние: " << ToString(m_state) << ")\n";
 }
 
-VendingMachine::~VendingMachine()
+VendingMachine::~VendingMachine() noexcept
 {
     std::cout << "  [VendingMachine] уничтожается: " << m_name << '\n';
 }
@@ -89,6 +91,22 @@ bool VendingMachine::AddProduct(const std::shared_ptr<BaseProduct>& product)
     m_products.push_back(product);
     std::cout << "  [VendingMachine] в каталог добавлен: " << product->GetName() << '\n';
     return true;
+}
+
+const BaseProduct* VendingMachine::FindProduct(std::string_view name) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [name](const auto& item) {
+        return item && item->GetName() == name;
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
+const BaseProduct* VendingMachine::FindProduct(int inventoryNumber) const
+{
+    const auto found = std::find_if(m_products.begin(), m_products.end(), [inventoryNumber](const auto& item) {
+        return item && item->GetInventoryNumber() == inventoryNumber;
+    });
+    return found == m_products.end() ? nullptr : found->get();
 }
 
 bool VendingMachine::SellProduct(std::string_view name, int paid)
@@ -142,6 +160,88 @@ void VendingMachine::PrintProducts() const
     for (const auto& product : m_products)
     {
         if (product) std::cout << "    - " << product->Describe() << '\n';
+    }
+}
+
+std::span<const std::shared_ptr<BaseProduct>> VendingMachine::GetProducts() const
+{
+    return m_products; // окно на элементы вектора: ничего не копируется, вектор наружу не отдаётся
+}
+
+std::vector<std::shared_ptr<BaseProduct>> VendingMachine::SortedByPrice() const
+{
+    // Копируем указатели (не товары), чтобы не менять порядок каталога автомата.
+    std::vector<std::shared_ptr<BaseProduct>> sorted;
+    sorted.reserve(m_products.size());
+    std::ranges::copy(m_products, std::back_inserter(sorted));
+
+    std::ranges::sort(sorted, [](const auto& left, const auto& right) {
+        if (left->GetPrice() != right->GetPrice())
+        {
+            return left->GetPrice() < right->GetPrice();
+        }
+        return left->GetName() < right->GetName();
+    });
+    return sorted;
+}
+
+const BaseProduct* VendingMachine::FindCheapest() const
+{
+    const auto found = std::ranges::min_element(m_products, [](const auto& left, const auto& right) {
+        return left->GetPrice() < right->GetPrice();
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
+const BaseProduct* VendingMachine::FindMostExpensive() const
+{
+    const auto found = std::ranges::max_element(m_products, [](const auto& left, const auto& right) {
+        return left->GetPrice() < right->GetPrice();
+    });
+    return found == m_products.end() ? nullptr : found->get();
+}
+
+std::vector<std::shared_ptr<BaseProduct>> VendingMachine::ProductsUpTo(int maxPrice) const
+{
+    std::vector<std::shared_ptr<BaseProduct>> selected;
+    // maxPrice захвачен по значению: лямбда работает с копией и не зависит от параметра.
+    std::ranges::copy_if(m_products, std::back_inserter(selected), [maxPrice](const auto& item) {
+        return item->GetPrice() <= maxPrice;
+    });
+    return selected;
+}
+
+bool VendingMachine::HasSoldOut() const
+{
+    return std::ranges::any_of(m_products, [](const auto& item) { return item->GetStock() <= 0; });
+}
+
+std::map<std::string, int> VendingMachine::StockByCategory() const
+{
+    std::map<std::string, int> stock;
+    // stock захвачен по ссылке: лямбда накапливает результат в локальной переменной.
+    std::ranges::for_each(m_products, [&stock](const auto& item) {
+        stock[std::string(item->GetCategory())] += item->GetStock();
+    });
+    return stock;
+}
+
+std::size_t VendingMachine::RemoveSoldOut()
+{
+    // std::erase_if = remove_if + erase одним вызовом; возвращает число удалённых товаров.
+    return std::erase_if(m_products, [](const auto& item) { return item->GetStock() <= 0; });
+}
+
+void VendingMachine::PrintAvailableProducts() const
+{
+    auto available = m_products
+        | std::views::filter([](const auto& item) { return item->GetStock() > 0; })
+        | std::views::transform([](const auto& item) { return item->Describe(); });
+
+    std::cout << "  В наличии:\n";
+    for (const std::string& line : available)
+    {
+        std::cout << "    - " << line << '\n';
     }
 }
 
@@ -277,6 +377,24 @@ void VendingMachine::AdvanceDay(int days)
     }
 }
 
+OrderResult VendingMachine::CheckIngredient(std::string_view name, int amount) const
+{
+    const auto ingredient = FindIngredient(name);
+    if (ingredient == m_ingredients.cend())
+    {
+        return OrderResult::eIngredientMissing;
+    }
+    if (ingredient->IsExpired(m_day))
+    {
+        return OrderResult::eIngredientExpired;
+    }
+    if (!ingredient->CanProvide(amount, m_day))
+    {
+        return OrderResult::eIngredientShortage;
+    }
+    return OrderResult::eOk;
+}
+
 OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe& recipe, int price, int paid)
 {
     std::cout << "  [VendingMachine] заказ: " << drinkName << ", цена " << price << ", внесено " << paid << '\n';
@@ -291,30 +409,20 @@ OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe&
         return Reject(drinkName, price, OrderResult::eInvalidOrder);
     }
 
-    for (const auto& [ingredientName, amount] : recipe)
+    const auto badLine = std::ranges::find_if(recipe, [](const auto& line) { return line.second <= 0; });
+    if (badLine != recipe.end())
     {
-        if (amount <= 0)
-        {
-            return Reject(drinkName, price, OrderResult::eInvalidOrder, ingredientName);
-        }
+        return Reject(drinkName, price, OrderResult::eInvalidOrder, badLine->first);
     }
 
     // Сначала проверяем всё, и только потом списываем (при неуспехе списания нет).
-    for (const auto& [ingredientName, amount] : recipe)
+    // [this] нужен, чтобы лямбда вызвала метод автомата и увидела его ингредиенты и текущий день.
+    const auto problem = std::ranges::find_if(recipe, [this](const auto& line) {
+        return CheckIngredient(line.first, line.second) != OrderResult::eOk;
+    });
+    if (problem != recipe.end())
     {
-        const auto ingredient = FindIngredient(ingredientName);
-        if (ingredient == m_ingredients.cend())
-        {
-            return Reject(drinkName, price, OrderResult::eIngredientMissing, ingredientName);
-        }
-        if (ingredient->IsExpired(m_day))
-        {
-            return Reject(drinkName, price, OrderResult::eIngredientExpired, ingredientName);
-        }
-        if (!ingredient->CanProvide(amount, m_day))
-        {
-            return Reject(drinkName, price, OrderResult::eIngredientShortage, ingredientName);
-        }
+        return Reject(drinkName, price, CheckIngredient(problem->first, problem->second), problem->first);
     }
 
     if (m_cups <= 0)
@@ -335,11 +443,10 @@ OrderResult VendingMachine::OrderDrink(std::string_view drinkName, const Recipe&
     }
 
     std::cout << "  [VendingMachine] приготовление...\n";
-    for (const auto& [ingredientName, amount] : recipe)
-    {
-        auto ingredient = FindMutable(ingredientName);
-        if (ingredient != m_ingredients.end()) ingredient->Consume(amount, m_day);
-    }
+    std::ranges::for_each(recipe, [this](const auto& line) {
+        const auto ingredient = FindMutable(line.first);
+        if (ingredient != m_ingredients.end()) ingredient->Consume(line.second, m_day);
+    });
 
     --m_cups;
     m_changeBox -= change;

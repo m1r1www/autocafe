@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1080" viewBox="0 0 1620 1080">
+<rect width="1620" height="1080" fill="#ffffff"/>
+<polyline points="470.0,190.0 590.0,190.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="470.0,190.0 480.0,184.0 490.0,190.0 480.0,196.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text x="504.0" y="180.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<text x="558.0" y="180.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">machines</text>
+<text x="568.0" y="202.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<polyline points="1110.0,190.0 1210.0,190.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="1110.0,190.0 1120.0,184.0 1130.0,190.0 1120.0,196.0" fill="#222" stroke="#222" stroke-width="1.2"/>
+<text x="1142.0" y="180.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="1186.0" y="180.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<text x="1172.0" y="202.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">ingredients</text>
+<polyline points="980.0,484.0 980.0,570.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="980.0,484.0 986.0,494.0 980.0,504.0 974.0,494.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text x="1008.0" y="508.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..1</text>
+<text x="1004.0" y="560.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<text x="944.0" y="560.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">products</text>
+<polyline points="590.0,410.0 170.0,410.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polyline points="181.0,404.5 170.0,410.0 181.0,415.5" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="198.0" y="400.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="206.0" y="422.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">state</text>
+<polyline points="640.0,484.0 640.0,570.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="634.5,559.0 640.0,570.0 645.5,559.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="668.0" y="527.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«use»</text>
+<polyline points="1390.0,297.0 1390.0,380.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="1384.5,369.0 1390.0,380.0 1395.5,369.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="1418.0" y="338.5" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«use»</text>
+<polyline points="1160.0,620.0 1260.0,620.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="1160.0,620.0 1170.0,614.0 1180.0,620.0 1170.0,626.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text x="1194.0" y="610.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">0..*</text>
+<text x="1236.0" y="610.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">1</text>
+<text x="1230.0" y="632.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">details</text>
+<polyline points="780.0,920.0 780.0,872.0 1010.0,872.0 1010.0,824.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="1010.0,824.0 1018.0,839.0 1002.0,839.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="1010.0,920.0 1010.0,824.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="1010.0,824.0 1018.0,839.0 1002.0,839.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="1240.0,920.0 1240.0,872.0 1010.0,872.0 1010.0,824.0" fill="none" stroke="#222" stroke-width="1.2" />
+<polygon points="1010.0,824.0 1018.0,839.0 1002.0,839.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="800.0,69.0 800.0,110.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="1300.0,55.0 1300.0,110.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6,4"/>
+<rect x="20.0" y="130.0" width="450" height="221" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="245.0" y="143.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">MachineOperator</text>
+<line x1="20.0" y1="156.0" x2="470.0" y2="156.0" stroke="#222"/>
+<text x="26.0" y="166.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-name : string</text>
+<line x1="20.0" y1="177.0" x2="470.0" y2="177.0" stroke="#222"/>
+<text x="26.0" y="187.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Assign(machine : VendingMachine) : bool</text>
+<text x="26.0" y="204.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Unassign(machine : VendingMachine) : bool</text>
+<text x="26.0" y="221.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+IsAssigned(machine : VendingMachine) : bool {query}</text>
+<text x="26.0" y="238.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+LoadIngredient(machine : VendingMachine, name : string,</text>
+<text x="26.0" y="255.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">      capacity : int, amount : int, expiryDay : int) : bool</text>
+<text x="26.0" y="272.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Restock(machine : VendingMachine, name : string, amount : int) : bool</text>
+<text x="26.0" y="289.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddCups(machine : VendingMachine, count : int) : bool</text>
+<text x="26.0" y="306.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddChange(machine : VendingMachine, amount : int) : bool</text>
+<text x="26.0" y="323.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+StartMaintenance(machine : VendingMachine) : bool</text>
+<text x="26.0" y="340.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+FinishMaintenance(machine : VendingMachine) : bool</text>
+<rect x="590.0" y="110.0" width="520" height="374" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="850.0" y="123.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">VendingMachine</text>
+<line x1="590.0" y1="136.0" x2="1110.0" y2="136.0" stroke="#222"/>
+<text x="596.0" y="146.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-name : string</text>
+<text x="596.0" y="163.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-cups : int</text>
+<text x="596.0" y="180.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-changeBox : int</text>
+<text x="596.0" y="197.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-revenue : int</text>
+<text x="596.0" y="214.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-day : int</text>
+<text x="596.0" y="231.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-journal : string [0..*] {ordered}</text>
+<line x1="590.0" y1="242.0" x2="1110.0" y2="242.0" stroke="#222"/>
+<text x="596.0" y="252.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+LoadIngredient(name : string, capacity : int, amount : int, expiryDay : int) : bool</text>
+<text x="596.0" y="269.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Restock(name : string, amount : int) : bool</text>
+<text x="596.0" y="286.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddCups(count : int) : bool</text>
+<text x="596.0" y="303.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddChange(amount : int) : bool</text>
+<text x="596.0" y="320.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SwitchToMaintenance() : bool</text>
+<text x="596.0" y="337.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SwitchToWorking() : bool</text>
+<text x="596.0" y="354.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+ReportFault() : void</text>
+<text x="596.0" y="371.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AdvanceDay(days : int) : void</text>
+<text x="596.0" y="388.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+OrderDrink(drinkName : string, recipe : Recipe, price : int, paid : int) : OrderResult</text>
+<text x="596.0" y="405.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+AddProduct(product : BaseProduct) : bool</text>
+<text x="596.0" y="422.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SellProduct(name : string, paid : int) : bool</text>
+<text x="596.0" y="439.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+FindProduct(name : string) : BaseProduct [0..1] {query}</text>
+<text x="596.0" y="456.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+FindCheapest() : BaseProduct [0..1] {query}</text>
+<text x="596.0" y="473.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+ProductsUpTo(maxPrice : int) : BaseProduct [0..*] {query}</text>
+<rect x="1210.0" y="110.0" width="360" height="187" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1390.0" y="123.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">Ingredient</text>
+<line x1="1210.0" y1="136.0" x2="1570.0" y2="136.0" stroke="#222"/>
+<text x="1216.0" y="146.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-name : string</text>
+<text x="1216.0" y="163.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-capacity : int</text>
+<text x="1216.0" y="180.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-amount : int</text>
+<text x="1216.0" y="197.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-expiryDay : int</text>
+<line x1="1210.0" y1="208.0" x2="1570.0" y2="208.0" stroke="#222"/>
+<text x="1216.0" y="218.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Load(value : int) : IngredientStatus</text>
+<text x="1216.0" y="235.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Consume(value : int, today : int) : IngredientStatus</text>
+<text x="1216.0" y="252.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+IsExpired(today : int) : bool {query}</text>
+<text x="1216.0" y="269.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+CanProvide(value : int, today : int) : bool {query}</text>
+<text x="1216.0" y="286.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Validate(capacity : int, amount : int) : IngredientStatus</text><line x1="1216.0" y1="294.5" x2="1554.5" y2="294.5" stroke="#111" stroke-width="1"/>
+<rect x="1315.0" y="380.0" width="150" height="139" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1390.0" y="393.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«enumeration»</text>
+<text x="1390.0" y="409.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">IngredientStatus</text>
+<line x1="1315.0" y1="422.0" x2="1465.0" y2="422.0" stroke="#222"/>
+<text x="1321.0" y="432.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eOk</text>
+<text x="1321.0" y="449.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eInvalidAmount</text>
+<text x="1321.0" y="466.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eOverCapacity</text>
+<text x="1321.0" y="483.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eExpired</text>
+<text x="1321.0" y="500.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eInsufficient</text>
+<line x1="1315.0" y1="511.0" x2="1465.0" y2="511.0" stroke="#222"/>
+<rect x="20.0" y="380.0" width="150" height="105" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="95.0" y="393.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«enumeration»</text>
+<text x="95.0" y="409.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">MachineState</text>
+<line x1="20.0" y1="422.0" x2="170.0" y2="422.0" stroke="#222"/>
+<text x="26.0" y="432.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eWorking</text>
+<text x="26.0" y="449.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eBroken</text>
+<text x="26.0" y="466.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eMaintenance</text>
+<line x1="20.0" y1="477.0" x2="170.0" y2="477.0" stroke="#222"/>
+<rect x="565.0" y="570.0" width="150" height="207" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="640.0" y="583.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">«enumeration»</text>
+<text x="640.0" y="599.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">OrderResult</text>
+<line x1="565.0" y1="612.0" x2="715.0" y2="612.0" stroke="#222"/>
+<text x="571.0" y="622.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eOk</text>
+<text x="571.0" y="639.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eMachineNotWorking</text>
+<text x="571.0" y="656.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eInvalidOrder</text>
+<text x="571.0" y="673.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eIngredientMissing</text>
+<text x="571.0" y="690.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eIngredientExpired</text>
+<text x="571.0" y="707.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eIngredientShortage</text>
+<text x="571.0" y="724.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eNoCups</text>
+<text x="571.0" y="741.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eInsufficientPayment</text>
+<text x="571.0" y="758.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">eNoChange</text>
+<line x1="565.0" y1="769.0" x2="715.0" y2="769.0" stroke="#222"/>
+<rect x="860.0" y="570.0" width="300" height="254" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1010.0" y="583.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="italic" fill="#111" dominant-baseline="central">BaseProduct</text>
+<text x="1010.0" y="599.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{abstract}</text>
+<line x1="860.0" y1="612.0" x2="1160.0" y2="612.0" stroke="#222"/>
+<text x="866.0" y="622.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-name : string</text>
+<text x="866.0" y="639.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-price : int</text>
+<text x="866.0" y="656.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-stock : int</text>
+<text x="866.0" y="673.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-inventoryNumber : int</text>
+<text x="866.0" y="690.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-createdCount : int = 0</text><line x1="866.0" y1="698.5" x2="1004.3" y2="698.5" stroke="#111" stroke-width="1"/>
+<line x1="860.0" y1="701.0" x2="1160.0" y2="701.0" stroke="#222"/>
+<text x="866.0" y="711.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+GetCategory() : string {query}</text>
+<text x="866.0" y="728.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Describe() : string {query}</text>
+<text x="866.0" y="745.5" font-family="DejaVu Sans" font-size="12" font-style="italic" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<text x="866.0" y="762.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+SellOne() : bool</text>
+<text x="866.0" y="779.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Restock(amount : int) : bool</text>
+<text x="866.0" y="796.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+RegisterIn(machine : VendingMachine) : void</text>
+<text x="866.0" y="813.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">#Header() : string {query}</text>
+<rect x="1260.0" y="600.0" width="150" height="55" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1335.0" y="613.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">ProductDetails</text>
+<line x1="1260.0" y1="626.0" x2="1410.0" y2="626.0" stroke="#222"/>
+<text x="1266.0" y="636.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-description : string</text>
+<line x1="1260.0" y1="647.0" x2="1410.0" y2="647.0" stroke="#222"/>
+<rect x="675.0" y="920.0" width="210" height="119" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="780.0" y="933.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">CoffeeProduct</text>
+<line x1="675.0" y1="946.0" x2="885.0" y2="946.0" stroke="#222"/>
+<text x="681.0" y="956.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-volumeMl : int</text>
+<text x="681.0" y="973.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-hasMilk : bool</text>
+<line x1="675.0" y1="984.0" x2="885.0" y2="984.0" stroke="#222"/>
+<text x="681.0" y="994.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+GetCategory() : string {query}</text>
+<text x="681.0" y="1011.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Describe() : string {query}</text>
+<text x="681.0" y="1028.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<rect x="905.0" y="920.0" width="210" height="102" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1010.0" y="933.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">SnackProduct</text>
+<line x1="905.0" y1="946.0" x2="1115.0" y2="946.0" stroke="#222"/>
+<text x="911.0" y="956.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-weightGrams : int</text>
+<line x1="905.0" y1="967.0" x2="1115.0" y2="967.0" stroke="#222"/>
+<text x="911.0" y="977.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+GetCategory() : string {query}</text>
+<text x="911.0" y="994.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Describe() : string {query}</text>
+<text x="911.0" y="1011.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<rect x="1135.0" y="920.0" width="210" height="118" fill="#ffffff" stroke="#222" stroke-width="1.3"/>
+<text x="1240.0" y="933.0" text-anchor="middle" font-family="DejaVu Sans" font-size="13" font-weight="bold" font-style="normal" fill="#111" dominant-baseline="central">InstantMealProduct</text>
+<text x="1240.0" y="949.0" text-anchor="middle" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{leaf}</text>
+<line x1="1135.0" y1="962.0" x2="1345.0" y2="962.0" stroke="#222"/>
+<text x="1141.0" y="972.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">-cookingMinutes : int</text>
+<line x1="1135.0" y1="983.0" x2="1345.0" y2="983.0" stroke="#222"/>
+<text x="1141.0" y="993.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+GetCategory() : string {query}</text>
+<text x="1141.0" y="1010.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Describe() : string {query}</text>
+<text x="1141.0" y="1027.5" font-family="DejaVu Sans" font-size="12" font-style="normal" fill="#111" dominant-baseline="central" xml:space="preserve">+Clone() : BaseProduct</text>
+<polygon points="590.0,15.0 1002.0,15.0 1012.0,25.0 1012.0,69.0 590.0,69.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="1002.0,15.0 1002.0,25.0 1012.0,25.0" fill="none" stroke="#c9a94a"/>
+<text x="598.0" y="27.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{заказ принимается только в состоянии eWorking}</text>
+<text x="598.0" y="41.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{LoadIngredient и Restock — только в состоянии eMaintenance}</text>
+<text x="598.0" y="55.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{из eBroken нельзя перейти сразу в eWorking}</text>
+<polygon points="1210.0,15.0 1545.0,15.0 1555.0,25.0 1555.0,55.0 1210.0,55.0" fill="#fff6d5" stroke="#c9a94a" stroke-width="1"/>
+<polyline points="1545.0,15.0 1545.0,25.0 1555.0,25.0" fill="none" stroke="#c9a94a"/>
+<text x="1218.0" y="27.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{0 &lt;= amount &lt;= capacity}</text>
+<text x="1218.0" y="41.0" text-anchor="start" font-family="DejaVu Sans" font-size="11" font-weight="normal" font-style="normal" fill="#111" dominant-baseline="central">{просроченный ингредиент использовать нельзя}</text>
+</svg>

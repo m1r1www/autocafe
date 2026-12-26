@@ -34,7 +34,7 @@ Ingredient::Ingredient(std::string_view name, int capacity, int amount, int expi
     std::cout << "    [Ingredient] создан: " << m_name << '\n';
 }
 
-Ingredient::~Ingredient()
+Ingredient::~Ingredient() noexcept
 {
     std::cout << "    [Ingredient] уничтожается: " << m_name << '\n';
 }
