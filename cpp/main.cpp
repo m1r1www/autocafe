@@ -337,27 +337,31 @@ int main(int argc, char* argv[]) {
         VendingMachine machine(storage);
         std::string operatorPassword = MachineOperator::EnsurePassword();
         for (;;) {
-            showHeader(machine, "                 МЕНЮ ПОКУПАТЕЛЯ — ВЫБОР ТОВАРА");
-            printProductTable(machine);
-            std::cout << "Введите номер товара для покупки.\n"
-                      << "1. Перейти в режим обслуживания оператора\n"
+            showHeader(machine, "                         ГЛАВНОЕ МЕНЮ");
+            std::cout << "1. Купить товар\n"
+                      << "2. Меню оператора\n"
                       << "0. Выход из программы\n\n";
-            const int choice = readInt("Номер товара или пункт меню: ", 0);
+            const int choice = readInt("Ваш выбор: ", 0, 2);
             if (choice == 0) {
                 clearScreen();
                 if (confirmExit()) { std::cout << "До свидания!\n"; break; }
                 continue;
             }
-            if (choice == 1) {
+            if (choice == 2) {
                 showHeader(machine, "                         ВХОД ОПЕРАТОРА");
                 if (MachineOperator::Authenticate(operatorPassword)) operatorMenu(machine, operatorPassword);
                 else { std::cout << "Доступ запрещён.\n"; pauseScreen(); }
                 continue;
             }
 
+            showHeader(machine, "                         ВЫБОР ТОВАРА");
+            printProductTable(machine);
+            std::cout << "Введите номер товара для покупки (0 — назад).\n\n";
+            const int productId = readInt("Номер товара: ", 0);
+            if (productId == 0) continue;
             const int paid = readWholeRubles("Внесите сумму в рублях: ", 0);
             std::string message;
-            if (machine.buy(choice, Rubles(paid), message)) std::cout << "\n" << message << '\n';
+            if (machine.buy(productId, Rubles(paid), message)) std::cout << "\n" << message << '\n';
             else std::cout << "\nПокупка не выполнена: " << message << '\n';
             pauseScreen();
         }

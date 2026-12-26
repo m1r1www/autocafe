@@ -15,7 +15,7 @@ class VendingMachine {
     std::vector<Sale> sales_;
     std::vector<StockBatch> productBatches_;
     std::vector<StockBatch> ingredientBatches_;
-    long long cash_{10000}, revenue_{};
+    long long cash_{530000}, revenue_{};
     std::array<int, 11> denominations_{{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
     bool working_{true};
     void saveAll() const;

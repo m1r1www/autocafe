@@ -26,6 +26,7 @@ public:
     BaseProduct(int id, std::string name, Rubles price, int stock, int shelfLife);
     virtual ~BaseProduct() = default;
     int id() const { return id_; }
+    void setId(int id) { id_ = id; }
     const std::string& name() const { return name_; }
     Rubles price() const { return price_; }
     int stock() const { return stock_; }

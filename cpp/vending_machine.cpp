@@ -53,6 +53,7 @@ bool isValidDate(const std::string& date) {
 
 VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
     storage_.ensure();
+    bool migrateProductIds = false;
     if(!storage_.loadProducts(products_)) {
         products_={
             std::make_shared<CoffeeProduct>(1,"Американо",Rubles(90),15,0,10,180,0,1),
@@ -67,13 +68,29 @@ VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
             std::make_shared<InstantMealProduct>(10,"Овсяная каша",Rubles(95),10,180,3)
         };
         storage_.saveProducts(products_);
+    } else {
+        // В предыдущей версии стандартный каталог имел номера 10–19.
+        // Возвращаем привычную нумерацию 1–10 и сохраняем связь с партиями.
+        bool hasShiftedIds = products_.size() == 10;
+        for (int id = 10; id <= 19 && hasShiftedIds; ++id)
+            hasShiftedIds = std::any_of(products_.begin(), products_.end(), [id](const auto& product) { return product->id() == id; });
+        if (hasShiftedIds) {
+            for (auto& product : products_) product->setId(product->id() - 9);
+            migrateProductIds = true;
+        }
     }
     if(!storage_.loadIngredients(ingredients_)) {
         ingredients_={{"Кофе",1000,"г",30},{"Вода",20000,"мл",30},{"Молоко",5000,"мл",3},{"Стаканы",100,"шт",0}};
         storage_.saveIngredients(ingredients_);
     }
-    if(!storage_.loadProductBatches(productBatches_))
-        for(const auto& p:products_) if(p->stock()>0) productBatches_.push_back({p->id(),p->stock(),defaultExpiry(p->shelfLife())});
+    if (!storage_.loadProductBatches(productBatches_)) {
+        for (const auto& product : products_)
+            if (product->stock() > 0)
+                productBatches_.push_back({product->id(), product->stock(), defaultExpiry(product->shelfLife())});
+    } else if (migrateProductIds) {
+        for (auto& batch : productBatches_)
+            if (batch.ownerId >= 10 && batch.ownerId <= 19) batch.ownerId -= 9;
+    }
     if(!storage_.loadIngredientBatches(ingredientBatches_))
         for(std::size_t i=0;i<ingredients_.size();++i) if(ingredients_[i].amount>0) ingredientBatches_.push_back({static_cast<int>(i),ingredients_[i].amount,defaultExpiry(ingredients_[i].expiryDay)});
     productBatches_.erase(std::remove_if(productBatches_.begin(), productBatches_.end(),
@@ -100,9 +117,8 @@ VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
         for (std::size_t i = 0; i < denominations_.size(); ++i) denominations_[i] = savedDenominations[i];
     } else {
         // Начальная кассета содержит и крупные купюры, и мелочь для сдачи.
-        if (cash_ >= 10000) {
-            denominations_ = {{0, 0, 0, 0, 0, 0, 1, 2, 2, 5, 10}};
-            if (cash_ > 10000) addBanknotes((cash_ - 10000) / 100, denominations_);
+        if (cash_ == 530000) {
+            denominations_ = {{0, 0, 3, 0, 0, 15, 10, 20, 20, 0, 0}};
         } else {
             addBanknotes(cash_ / 100, denominations_);
         }
@@ -168,13 +184,45 @@ void VendingMachine::addChangeBanknotes(long long amount, std::array<int, 11>& c
 }
 bool VendingMachine::makeChange(long long amount, std::array<int, 11>& counts) const {
     static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
-    std::array<int, 11> result{};
+    if (amount < 0 || amount > 1000000) return false;
+    if (amount == 0) return true;
+
+    struct CoinGroup { int value; int count; std::size_t denominationIndex; };
+    std::vector<CoinGroup> groups;
     for (std::size_t i = 0; i < counts.size(); ++i) {
-        const int pieces = static_cast<int>(std::min<long long>(counts[i], amount / values[i]));
-        result[i] = pieces;
-        amount -= static_cast<long long>(pieces) * values[i];
+        int remaining = counts[i];
+        int power = 1;
+        while (remaining > 0) {
+            const int part = std::min(power, remaining);
+            groups.push_back({values[i] * part, part, i});
+            remaining -= part;
+            power *= 2;
+        }
     }
-    if (amount != 0) return false;
+
+    const int target = static_cast<int>(amount);
+    const int unreachable = -1;
+    std::vector<int> previous(target + 1, unreachable);
+    std::vector<int> usedGroup(target + 1, unreachable);
+    previous[0] = 0;
+    for (std::size_t groupIndex = 0; groupIndex < groups.size(); ++groupIndex) {
+        const int groupValue = groups[groupIndex].value;
+        for (int sum = target; sum >= groupValue; --sum) {
+            if (previous[sum] == unreachable && previous[sum - groupValue] != unreachable) {
+                previous[sum] = sum - groupValue;
+                usedGroup[sum] = static_cast<int>(groupIndex);
+            }
+        }
+    }
+    if (previous[target] == unreachable) return false;
+
+    std::array<int, 11> result{};
+    for (int sum = target; sum > 0; sum = previous[sum]) {
+        const int groupIndex = usedGroup[sum];
+        if (groupIndex < 0) return false;
+        const auto& group = groups[static_cast<std::size_t>(groupIndex)];
+        result[group.denominationIndex] += group.count;
+    }
     for (std::size_t i = 0; i < counts.size(); ++i) counts[i] -= result[i];
     return true;
 }
