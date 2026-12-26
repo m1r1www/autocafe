@@ -8,7 +8,7 @@ namespace CampusVending;
 internal sealed class RuntimeApplication
 {
     private const string DefaultPassword = "1234";
-    private const int FirstProductNumber = 10;
+    private const int FirstProductNumber = 1;
     private readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
     private readonly string _dataDirectory;
     private readonly string _statePath;
@@ -25,6 +25,7 @@ internal sealed class RuntimeApplication
         _salesPath = Path.Combine(_dataDirectory, "sales.json");
         _state = LoadOrCreateState();
         _sales = LoadSales();
+        SaveAll();
     }
 
     public void Run()
@@ -32,8 +33,15 @@ internal sealed class RuntimeApplication
         while (true)
         {
             Console.Clear();
-            PrintBuyerScreen();
-            Console.Write("Ваш выбор (номер товара, 1 — оператор, 0 — выход): ");
+            Console.WriteLine("===============================================================");
+            Console.WriteLine("                 УНИВЕРСИТЕТСКИЙ АВТОМАТ                       ");
+            Console.WriteLine("===============================================================");
+            Console.WriteLine($"Состояние: {(_state.IsWorking ? "РАБОТАЕТ" : "ВРЕМЕННО НЕ РАБОТАЕТ")}");
+            Console.WriteLine();
+            Console.WriteLine("1. Купить товар");
+            Console.WriteLine("2. Меню оператора");
+            Console.WriteLine("0. Выход");
+            Console.Write("Ваш выбор: ");
             string choice = (Console.ReadLine() ?? "").Trim();
 
             if (choice == "0")
@@ -43,32 +51,23 @@ internal sealed class RuntimeApplication
             }
             if (choice == "1")
             {
-                OperatorLogin();
+                BuyMenu();
                 continue;
             }
-            if (int.TryParse(choice, out int number) && number >= FirstProductNumber)
+            if (choice == "2")
             {
-                Product? product = _state.Products.FirstOrDefault(p => p.Number == number);
-                if (product is null)
-                {
-                    Pause("Товар с таким номером не найден.");
-                    continue;
-                }
-                Purchase(product);
+                OperatorLogin();
                 continue;
             }
             Pause("Некорректный пункт меню.");
         }
     }
 
-    private void PrintBuyerScreen()
+    private void BuyMenu()
     {
-        Console.WriteLine("===============================================================");
-        Console.WriteLine("                 УНИВЕРСИТЕТСКИЙ АВТОМАТ                       ");
-        Console.WriteLine("===============================================================");
-        Console.WriteLine($"Состояние: {(_state.IsWorking ? "РАБОТАЕТ" : "ВРЕМЕННО НЕ РАБОТАЕТ")}");
-        Console.WriteLine();
-        Console.WriteLine("Ассортимент:");
+        Console.Clear();
+        Console.WriteLine("======================= ПОКУПКА ТОВАРА =======================");
+        Console.WriteLine($"Состояние автомата: {(_state.IsWorking ? "РАБОТАЕТ" : "ВРЕМЕННО НЕ РАБОТАЕТ")}");
         PrintTable(
             new[] { "№", "Наименование", "Категория", "Цена, руб.", "Остаток, шт." },
             new[] { 4, 34, 20, 12, 13 },
@@ -76,9 +75,16 @@ internal sealed class RuntimeApplication
             {
                 p.Number.ToString(), p.Name, p.Category, p.Price.ToString(), AvailableProductQuantity(p).ToString()
             }));
-        Console.WriteLine("1  — режим обслуживания оператора");
-        Console.WriteLine("0  — выход из программы");
-        Console.WriteLine("Для покупки введите номер товара (начиная с 10).");
+        Console.WriteLine("0 — вернуться в главное меню");
+        int number = ReadInt("Номер товара: ", 0, 9999);
+        if (number == 0) return;
+        Product? product = _state.Products.FirstOrDefault(p => p.Number == number);
+        if (product is null)
+        {
+            Pause("Товар с таким номером не найден.");
+            return;
+        }
+        Purchase(product);
     }
 
     private void Purchase(Product product)
@@ -106,7 +112,10 @@ internal sealed class RuntimeApplication
         }
 
         int change = paid - product.Price;
-        Dictionary<int, int>? changePlan = FindChange(change, _state.ChangeCash);
+        Dictionary<int, int> paymentPlan = SplitPayment(paid);
+        Dictionary<int, int> cashAfterPayment = new(_state.ChangeCash);
+        AddNotes(cashAfterPayment, paymentPlan);
+        Dictionary<int, int>? changePlan = FindChange(change, cashAfterPayment);
         if (changePlan is null)
         {
             Pause($"Автомат не может выдать сдачу {change} руб. Попробуйте оплатить без сдачи или обратитесь к оператору.");
@@ -129,9 +138,8 @@ internal sealed class RuntimeApplication
         foreach (var requirement in recipe)
             ConsumeIngredient(_state.Ingredients.First(i => i.Name == requirement.Key), requirement.Value);
 
-        Dictionary<int, int> paymentPlan = SplitPayment(paid);
-        AddNotes(_state.RevenueCash, paymentPlan);
-        SubtractNotes(_state.ChangeCash, changePlan);
+        SubtractNotes(cashAfterPayment, changePlan);
+        _state.ChangeCash = cashAfterPayment;
         _state.Revenue += product.Price;
         SaleRecord sale = new()
         {
@@ -188,7 +196,9 @@ internal sealed class RuntimeApplication
             Console.WriteLine("12. Отчёт о продажах за период");
             Console.WriteLine("13. Рейтинг популярных товаров");
             Console.WriteLine("14. Изменить пароль оператора");
-            Console.WriteLine("0. Вернуться к меню покупателя");
+            Console.WriteLine("15. Изменить цену товара");
+            Console.WriteLine("16. Журнал продаж");
+            Console.WriteLine("0. Вернуться в главное меню");
             Console.Write("Выберите действие: ");
             string choice = (Console.ReadLine() ?? "").Trim();
             switch (choice)
@@ -207,6 +217,8 @@ internal sealed class RuntimeApplication
                 case "12": ShowPeriodReport(); break;
                 case "13": ShowRating(); break;
                 case "14": ChangePassword(); break;
+                case "15": ChangeProductPrice(); break;
+                case "16": ShowSalesJournal(); break;
                 case "0": return;
                 default: Pause("Неизвестная команда."); break;
             }
@@ -236,7 +248,7 @@ internal sealed class RuntimeApplication
         Product? product = FindProductByNumber(ReadInt("Номер товара: ", FirstProductNumber, 9999));
         if (product is null) { Pause("Товар не найден."); return; }
         int quantity = ReadInt("Количество: ", 1, 1000000);
-        DateTime expiry = ReadDate("Срок годности (ГГГГ-ММ-ДД): ");
+        DateTime expiry = ReadExpiryDate("Срок годности (ГГГГ-ММ-ДД): ");
         product.Batches.Add(new StockBatch { Quantity = quantity, Expiry = expiry });
         SaveAll();
         Pause("Партия товара добавлена.");
@@ -267,7 +279,7 @@ internal sealed class RuntimeApplication
         int index = ReadInt("Номер ингредиента: ", 1, _state.Ingredients.Count) - 1;
         Ingredient ingredient = _state.Ingredients[index];
         int quantity = ReadInt($"Количество ({ingredient.Unit}): ", 1, 10000000);
-        DateTime expiry = ReadDate("Срок годности (ГГГГ-ММ-ДД): ");
+        DateTime expiry = ReadExpiryDate("Срок годности (ГГГГ-ММ-ДД): ");
         ingredient.Batches.Add(new StockBatch { Quantity = quantity, Expiry = expiry });
         SaveAll();
         Pause("Партия ингредиента добавлена.");
@@ -312,28 +324,60 @@ internal sealed class RuntimeApplication
     private void ShowCash()
     {
         Console.Clear();
-        Console.WriteLine("Кассета размена:");
+        Console.WriteLine("Наличные в кассете автомата:");
         PrintNotes(_state.ChangeCash);
-        Console.WriteLine($"Итого размен: {SumNotes(_state.ChangeCash)} руб.");
-        Console.WriteLine();
-        Console.WriteLine("Накопленная выручка:");
-        PrintNotes(_state.RevenueCash);
-        Console.WriteLine($"Выручка по продажам: {_state.Revenue} руб.");
+        Console.WriteLine($"Физический остаток кассы: {SumNotes(_state.ChangeCash)} руб.");
+        Console.WriteLine($"Накопленная выручка по продажам: {_state.Revenue} руб.");
         Pause();
     }
 
     private void WithdrawRevenue()
     {
         Console.Clear();
-        int amount = SumNotes(_state.RevenueCash);
-        if (amount == 0) { Pause("Выручка для изъятия отсутствует."); return; }
-        PrintNotes(_state.RevenueCash);
+        int amount = _state.Revenue;
+        if (amount <= 0) { Pause("Выручка для изъятия отсутствует."); return; }
+        Dictionary<int, int>? plan = FindChange(amount, _state.ChangeCash);
+        if (plan is null)
+        {
+            Pause("В кассете нет точного набора номиналов для изъятия всей выручки. Пополните размен или повторите позже.");
+            return;
+        }
+        Console.WriteLine("Номиналы, которые будут изъяты:");
+        PrintNotes(plan);
         Console.WriteLine($"К изъятию: {amount} руб.");
-        if (!Confirm("Изъять всю выручку? (д/н): ")) { Pause("Операция отменена."); return; }
+        if (!Confirm("Изъять всю выручку? (y/n): ")) { Pause("Операция отменена."); return; }
+        SubtractNotes(_state.ChangeCash, plan);
         _state.RevenueCash.Clear();
         _state.Revenue = 0;
         SaveAll();
         Pause($"Изъято {amount} руб.");
+    }
+
+    private void ChangeProductPrice()
+    {
+        Console.Clear();
+        PrintTable(new[] { "№", "Товар", "Текущая цена" }, new[] { 5, 34, 15 },
+            _state.Products.OrderBy(p => p.Number).Select(p => new[] { p.Number.ToString(), p.Name, p.Price + " руб." }));
+        int number = ReadInt("Номер товара: ", FirstProductNumber, 9999);
+        Product? product = FindProductByNumber(number);
+        if (product is null) { Pause("Товар не найден."); return; }
+        int price = ReadWholeRubles("Новая цена (руб.): ", allowZero: false);
+        product.Price = price;
+        SaveAll();
+        Pause($"Цена товара «{product.Name}» изменена на {price} руб.");
+    }
+
+    private void ShowSalesJournal()
+    {
+        Console.Clear();
+        PrintTable(new[] { "Дата и время", "№", "Товар", "Цена", "Оплачено", "Сдача" },
+            new[] { 18, 5, 28, 9, 10, 9 },
+            _sales.OrderBy(s => s.Date).Select(s => new[]
+            {
+                s.Date.ToString("dd.MM.yyyy HH:mm"), s.ProductNumber.ToString(), s.ProductName,
+                s.Price.ToString(), s.Paid.ToString(), s.Change.ToString()
+            }));
+        Pause();
     }
 
     private void ShowDailyReport()
@@ -355,19 +399,15 @@ internal sealed class RuntimeApplication
     {
         Console.Clear();
         Console.WriteLine(title);
-        PrintTable(new[] { "Дата и время", "№ товара", "Наименование", "Цена, руб.", "Оплачено", "Сдача" },
-            new[] { 18, 10, 30, 12, 12, 10 },
+        PrintTable(new[] { "Дата и время", "№ товара", "Наименование", "Цена", "Оплачено", "Сдача" },
+            new[] { 18, 10, 28, 9, 10, 9 },
             records.OrderBy(s => s.Date).Select(s => new[]
             {
                 s.Date.ToString("dd.MM.yyyy HH:mm"), s.ProductNumber.ToString(), s.ProductName,
                 s.Price.ToString(), s.Paid.ToString(), s.Change.ToString()
             }));
-        Console.WriteLine();
-        PrintTable(new[] { "Показатель", "Значение" }, new[] { 24, 18 }, new[]
-        {
-            new[] { "Количество продаж", records.Count.ToString() },
-            new[] { "Сумма продаж, руб.", records.Sum(s => s.Price).ToString() }
-        });
+        Console.WriteLine($"Количество продаж: {records.Count}");
+        Console.WriteLine($"Сумма продаж: {records.Sum(s => s.Price)} руб.");
         Pause();
     }
 
@@ -376,8 +416,8 @@ internal sealed class RuntimeApplication
         Console.Clear();
         Console.WriteLine("Рейтинг товаров по количеству продаж:");
         var rating = _sales.GroupBy(s => s.ProductName)
-            .Select(g => new { Name = g.Key, Count = g.Count(), Total = g.Sum(s => s.Price) })
-            .OrderByDescending(g => g.Count).ThenBy(g => g.Name).ToList();
+            .Select(group => new { Name = group.Key, Count = group.Count(), Total = group.Sum(s => s.Price) })
+            .OrderByDescending(item => item.Count).ThenBy(item => item.Name).ToList();
         if (rating.Count == 0) Console.WriteLine("Продаж пока нет.");
         else PrintTable(new[] { "Место", "Товар", "Продано, шт.", "Выручка, руб." },
             new[] { 8, 34, 15, 17 },
@@ -406,7 +446,52 @@ internal sealed class RuntimeApplication
             try
             {
                 MachineState? loaded = JsonSerializer.Deserialize<MachineState>(File.ReadAllText(_statePath), _jsonOptions);
-                if (loaded is not null && loaded.Products.Count > 0) return loaded;
+                if (loaded is not null && loaded.Products.Count > 0)
+                {
+                    if (loaded.RevenueCash.Count > 0)
+                    {
+                        AddNotes(loaded.ChangeCash, loaded.RevenueCash);
+                        loaded.RevenueCash.Clear();
+                    }
+                    bool oldDefaultCatalog = loaded.Products.Count == 8 && loaded.Products.Any(p => p.Name == "Эспрессо") && loaded.Products.Any(p => p.Name == "Сэндвич");
+                    if (oldDefaultCatalog)
+                    {
+                        MachineState updated = CreateInitialState();
+                        updated.IsWorking = loaded.IsWorking;
+                        updated.ChangeCash = loaded.ChangeCash.Count > 0 ? loaded.ChangeCash : updated.ChangeCash;
+                        updated.Revenue = loaded.Revenue;
+                        updated.Ingredients = loaded.Ingredients.Count > 0 ? loaded.Ingredients : updated.Ingredients;
+
+                        Dictionary<string, int> productNumbers = new()
+                        {
+                            ["Американо"] = 1,
+                            ["Капучино"] = 2,
+                            ["Чай"] = 4,
+                            ["Шоколадный батончик"] = 5,
+                            ["Сэндвич"] = 7,
+                            ["Лапша быстрого приготовления"] = 9,
+                            ["Овсяная каша"] = 10
+                        };
+                        foreach (Product oldProduct in loaded.Products)
+                        {
+                            if (!productNumbers.TryGetValue(oldProduct.Name, out int newNumber)) continue;
+                            Product? newProduct = updated.Products.FirstOrDefault(p => p.Number == newNumber);
+                            if (newProduct is not null && oldProduct.Batches.Count > 0)
+                                newProduct.Batches = oldProduct.Batches;
+                        }
+                        return updated;
+                    }
+
+                    // В предыдущей версии стандартные товары имели номера 10–19.
+                    // Переносим их обратно на 1–10 вместе с партиями.
+                    bool shiftedIds = loaded.Products.Count == 10 &&
+                        Enumerable.Range(10, 10).All(id => loaded.Products.Any(p => p.Number == id));
+                    if (shiftedIds)
+                    {
+                        foreach (Product product in loaded.Products) product.Number -= 9;
+                    }
+                    return loaded;
+                }
             }
             catch { Console.WriteLine("Файл состояния повреждён. Созданы начальные данные."); }
         }
@@ -418,7 +503,20 @@ internal sealed class RuntimeApplication
     private List<SaleRecord> LoadSales()
     {
         if (!File.Exists(_salesPath)) return new List<SaleRecord>();
-        try { return JsonSerializer.Deserialize<List<SaleRecord>>(File.ReadAllText(_salesPath), _jsonOptions) ?? new(); }
+        try
+        {
+            List<SaleRecord> records = JsonSerializer.Deserialize<List<SaleRecord>>(File.ReadAllText(_salesPath), _jsonOptions) ?? new();
+            Dictionary<string, int> standardNumbers = new()
+            {
+                ["Американо"] = 1, ["Капучино"] = 2, ["Латте"] = 3, ["Чай"] = 4,
+                ["Шоколадный батончик"] = 5, ["Чипсы"] = 6, ["Сэндвич с курицей"] = 7,
+                ["Сэндвич с сыром"] = 8, ["Лапша быстрого приготовления"] = 9, ["Овсяная каша"] = 10
+            };
+            foreach (SaleRecord sale in records)
+                if (sale.ProductNumber >= 10 && sale.ProductNumber <= 19 && standardNumbers.TryGetValue(sale.ProductName, out int number))
+                    sale.ProductNumber = number;
+            return records;
+        }
         catch { return new List<SaleRecord>(); }
     }
 
@@ -430,20 +528,23 @@ internal sealed class RuntimeApplication
 
     private static MachineState CreateInitialState()
     {
-        DateTime expiry = DateTime.Today.AddMonths(6);
+        DateTime longExpiry = new(2099, 12, 31);
+        DateTime sandwichExpiry = DateTime.Today.AddDays(2);
         MachineState state = new() { IsWorking = true };
-        state.Products.Add(new Product { Number = 10, Name = "Эспрессо", Category = "Кофе", Price = 90, Recipe = new() { ["Кофе"] = 8, ["Вода"] = 30 }, Batches = new() { new() { Quantity = 30, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 11, Name = "Американо", Category = "Кофе", Price = 110, Recipe = new() { ["Кофе"] = 8, ["Вода"] = 120 }, Batches = new() { new() { Quantity = 25, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 12, Name = "Капучино", Category = "Кофе", Price = 140, Recipe = new() { ["Кофе"] = 8, ["Вода"] = 80, ["Молоко"] = 100, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 25, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 13, Name = "Чай", Category = "Напиток", Price = 70, Recipe = new() { ["Вода"] = 200, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 20, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 14, Name = "Шоколадный батончик", Category = "Снек", Price = 75, Recipe = new(), Batches = new() { new() { Quantity = 40, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 15, Name = "Сэндвич", Category = "Готовая еда", Price = 160, Recipe = new(), Batches = new() { new() { Quantity = 12, Expiry = DateTime.Today.AddDays(4) } } });
-        state.Products.Add(new Product { Number = 16, Name = "Лапша быстрого приготовления", Category = "Быстрое блюдо", Price = 110, Recipe = new() { ["Вода"] = 250 }, Batches = new() { new() { Quantity = 18, Expiry = expiry } } });
-        state.Products.Add(new Product { Number = 17, Name = "Овсяная каша", Category = "Быстрое блюдо", Price = 95, Recipe = new() { ["Вода"] = 180 }, Batches = new() { new() { Quantity = 15, Expiry = expiry } } });
-        state.Ingredients.Add(new Ingredient { Name = "Кофе", Unit = "г", Batches = new() { new() { Quantity = 2000, Expiry = expiry } } });
-        state.Ingredients.Add(new Ingredient { Name = "Вода", Unit = "мл", Batches = new() { new() { Quantity = 30000, Expiry = expiry } } });
-        state.Ingredients.Add(new Ingredient { Name = "Молоко", Unit = "мл", Batches = new() { new() { Quantity = 5000, Expiry = DateTime.Today.AddDays(7) } } });
-        state.Ingredients.Add(new Ingredient { Name = "Стаканы", Unit = "шт", Batches = new() { new() { Quantity = 100, Expiry = expiry } } });
+        state.Products.Add(new Product { Number = 1, Name = "Американо", Category = "Напитки", Price = 90, Recipe = new() { ["Кофе"] = 10, ["Вода"] = 180, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 15, Expiry = longExpiry } } });
+        state.Products.Add(new Product { Number = 2, Name = "Капучино", Category = "Напитки", Price = 140, Recipe = new() { ["Кофе"] = 10, ["Вода"] = 150, ["Молоко"] = 100, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 12, Expiry = longExpiry } } });
+        state.Products.Add(new Product { Number = 3, Name = "Латте", Category = "Напитки", Price = 155, Recipe = new() { ["Кофе"] = 10, ["Вода"] = 10, ["Молоко"] = 180, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 10, Expiry = longExpiry } } });
+        state.Products.Add(new Product { Number = 4, Name = "Чай", Category = "Напитки", Price = 70, Recipe = new() { ["Вода"] = 200, ["Стаканы"] = 1 }, Batches = new() { new() { Quantity = 15, Expiry = longExpiry } } });
+        state.Products.Add(new Product { Number = 5, Name = "Шоколадный батончик", Category = "Снеки", Price = 75, Recipe = new(), Batches = new() { new() { Quantity = 20, Expiry = DateTime.Today.AddDays(120) } } });
+        state.Products.Add(new Product { Number = 6, Name = "Чипсы", Category = "Снеки", Price = 95, Recipe = new(), Batches = new() { new() { Quantity = 15, Expiry = DateTime.Today.AddDays(150) } } });
+        state.Products.Add(new Product { Number = 7, Name = "Сэндвич с курицей", Category = "Сэндвичи", Price = 180, Recipe = new(), Batches = new() { new() { Quantity = 8, Expiry = sandwichExpiry } } });
+        state.Products.Add(new Product { Number = 8, Name = "Сэндвич с сыром", Category = "Сэндвичи", Price = 150, Recipe = new(), Batches = new() { new() { Quantity = 8, Expiry = sandwichExpiry } } });
+        state.Products.Add(new Product { Number = 9, Name = "Лапша быстрого приготовления", Category = "Готовая еда", Price = 110, Recipe = new(), Batches = new() { new() { Quantity = 12, Expiry = DateTime.Today.AddDays(180) } } });
+        state.Products.Add(new Product { Number = 10, Name = "Овсяная каша", Category = "Готовая еда", Price = 95, Recipe = new(), Batches = new() { new() { Quantity = 10, Expiry = DateTime.Today.AddDays(180) } } });
+        state.Ingredients.Add(new Ingredient { Name = "Кофе", Unit = "г", Batches = new() { new() { Quantity = 1000, Expiry = DateTime.Today.AddDays(30) } } });
+        state.Ingredients.Add(new Ingredient { Name = "Вода", Unit = "мл", Batches = new() { new() { Quantity = 20000, Expiry = DateTime.Today.AddDays(30) } } });
+        state.Ingredients.Add(new Ingredient { Name = "Молоко", Unit = "мл", Batches = new() { new() { Quantity = 5000, Expiry = DateTime.Today.AddDays(3) } } });
+        state.Ingredients.Add(new Ingredient { Name = "Стаканы", Unit = "шт", Batches = new() { new() { Quantity = 100, Expiry = longExpiry } } });
         state.ChangeCash = new() { [1000] = 3, [100] = 15, [50] = 10, [10] = 20, [5] = 20 };
         state.RevenueCash = new();
         state.Revenue = 0;
@@ -566,7 +667,7 @@ internal sealed class RuntimeApplication
     }
 
     private static int SumNotes(Dictionary<int, int> notes) => notes.Sum(x => x.Key * x.Value);
-    private static string FormatNotes(Dictionary<int, int> notes) => notes.OrderByDescending(x => x.Key).Select(x => $"{x.Key} руб. × {x.Value}").Aggregate((a, b) => a + ", " + b);
+    private static string FormatNotes(Dictionary<int, int> notes) => notes.Count == 0 ? "нет купюр" : string.Join(", ", notes.OrderByDescending(x => x.Key).Select(x => $"{x.Key} руб. × {x.Value}"));
     private static void PrintNotes(Dictionary<int, int> notes)
     {
         if (notes.Count == 0) { Console.WriteLine("Купюр нет."); return; }
@@ -651,6 +752,16 @@ internal sealed class RuntimeApplication
             Console.Write(prompt);
             if (DateTime.TryParseExact(Console.ReadLine(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime value)) return value.Date;
             Console.WriteLine("Неверная дата. Используйте формат ГГГГ-ММ-ДД.");
+        }
+    }
+
+    private static DateTime ReadExpiryDate(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            if (DateTime.TryParseExact(Console.ReadLine(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime value) && value.Date >= DateTime.Today) return value.Date;
+            Console.WriteLine("Срок годности должен быть существующей датой не раньше сегодняшнего дня (ГГГГ-ММ-ДД).");
         }
     }
 

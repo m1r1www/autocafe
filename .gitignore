@@ -39,6 +39,7 @@ cmake_install.cmake
 csharp/bin/
 csharp/obj/
 
+cpp/data/*.txt
 # C# data files
 csharp/data/*.json
 csharp/data/*.txt
