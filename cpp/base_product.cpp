@@ -1,155 +1,21 @@
 #include "base_product.hpp"
-
-#include "vending_machine.hpp"
-
-#include <iostream>
-#include <utility>
-
-namespace campus_vending
-{
-
-int BaseProduct::s_createdCount = 0;
-
-int BaseProduct::NextInventoryNumber()
-{
-    ++s_createdCount;
-    return s_createdCount;
+#include <stdexcept>
+namespace cafe {
+BaseProduct::BaseProduct(int id, std::string name, Rubles price, int stock, int shelfLife)
+    : id_(id), name_(std::move(name)), price_(price), stock_(stock), shelfLifeDays_(shelfLife) {
+    if (id_ <= 0 || name_.empty() || !price_.positive() || stock_ < 0 || shelfLifeDays_ < 0)
+        throw std::invalid_argument("Некорректные параметры товара");
 }
-
-BaseProduct::BaseProduct()
-    : m_inventoryNumber{ NextInventoryNumber() }
-    , m_details{ std::make_shared<ProductDetails>() }
-{
-    std::cout << "[BaseProduct] конструктор по умолчанию, товар №" << m_inventoryNumber << '\n';
+void BaseProduct::restock(int amount) {
+    if (amount <= 0) throw std::invalid_argument("Количество для пополнения должно быть положительным");
+    stock_ += amount;
 }
-
-BaseProduct::BaseProduct(std::string_view name, int price, int stock,
-                         std::shared_ptr<ProductDetails> details)
-    : m_name{ name }
-    , m_price{ price }
-    , m_stock{ stock }
-    , m_inventoryNumber{ NextInventoryNumber() }
-    , m_details{ details ? std::move(details) : std::make_shared<ProductDetails>() }
-{
-    if (m_details->description.empty()) m_details->description = "Описание отсутствует";
-    if (m_price < 0) m_price = 0;
-    if (m_stock < 0) m_stock = 0;
-    std::cout << "[BaseProduct] создан: " << m_name << " №" << m_inventoryNumber << '\n';
+void BaseProduct::setStock(int amount) {
+    if (amount < 0) throw std::invalid_argument("Остаток не может быть отрицательным");
+    stock_ = amount;
 }
-
-BaseProduct::BaseProduct(const BaseProduct& other)
-    : std::enable_shared_from_this<BaseProduct>{}
-    , m_name{ other.m_name }
-    , m_price{ other.m_price }
-    , m_stock{ other.m_stock }
-    , m_inventoryNumber{ NextInventoryNumber() }
-    , m_details{ other.m_details ? std::make_shared<ProductDetails>(*other.m_details) : std::make_shared<ProductDetails>() }
-{
-    std::cout << "[BaseProduct] глубокая копия: " << m_name << " №" << m_inventoryNumber << '\n';
+void BaseProduct::sellOne() {
+    if (stock_ <= 0) throw std::runtime_error("Товар закончился");
+    --stock_;
 }
-
-BaseProduct::BaseProduct(const BaseProduct& other, ShallowCopyTag)
-    : std::enable_shared_from_this<BaseProduct>{}
-    , m_name{ other.m_name }
-    , m_price{ other.m_price }
-    , m_stock{ other.m_stock }
-    , m_inventoryNumber{ NextInventoryNumber() }
-    , m_details{ other.m_details }
-{
-    std::cout << "[BaseProduct] поверхностная копия: " << m_name << " №" << m_inventoryNumber << '\n';
 }
-
-BaseProduct::BaseProduct(BaseProduct&& other)
-    : m_name{ std::move(other.m_name) }
-    , m_price{ other.m_price }
-    , m_stock{ other.m_stock }
-    , m_inventoryNumber{ NextInventoryNumber() }
-    , m_details{ std::move(other.m_details) }
-{
-    other.m_name = "Перемещённый объект";
-    other.m_price = 0;
-    other.m_stock = 0;
-    std::cout << "[BaseProduct] перемещение, новый объект №" << m_inventoryNumber << '\n';
-}
-
-BaseProduct& BaseProduct::operator=(const BaseProduct& other)
-{
-    if (this != &other)
-    {
-        m_name = other.m_name;
-        m_price = other.m_price;
-        m_stock = other.m_stock;
-        m_details = other.m_details ? std::make_shared<ProductDetails>(*other.m_details) : std::make_shared<ProductDetails>();
-    }
-    return *this;
-}
-
-BaseProduct& BaseProduct::operator=(BaseProduct&& other)
-{
-    if (this != &other)
-    {
-        m_name = std::move(other.m_name);
-        m_price = other.m_price;
-        m_stock = other.m_stock;
-        m_details = std::move(other.m_details);
-        other.m_name = "Перемещённый объект";
-        other.m_price = 0;
-        other.m_stock = 0;
-    }
-    return *this;
-}
-
-BaseProduct::~BaseProduct() noexcept
-{
-    std::cout << "[BaseProduct] уничтожается: " << m_name << " №" << m_inventoryNumber << '\n';
-}
-
-std::string BaseProduct::Header() const
-{
-    return "Товар №" + std::to_string(m_inventoryNumber) + " «" + m_name + "»";
-}
-
-std::string BaseProduct::Describe() const
-{
-    return Header() + ", категория: " + std::string(GetCategory()) + ", цена: " +
-           std::to_string(m_price) + " руб., остаток: " + std::to_string(m_stock) +
-           ", описание: " + (m_details ? m_details->description : "нет");
-}
-
-bool BaseProduct::SellOne()
-{
-    if (m_stock <= 0) return false;
-    --m_stock;
-    return true;
-}
-
-bool BaseProduct::Restock(int amount)
-{
-    if (amount <= 0) return false;
-    m_stock += amount;
-    return true;
-}
-
-BaseProduct& BaseProduct::SetPrice(int price)
-{
-    if (price >= 0) m_price = price;
-    return *this;
-}
-
-void BaseProduct::SetDetailsDescription(std::string_view description)
-{
-    if (m_details) m_details->description = std::string(description);
-}
-
-// Вызывать только для объекта, уже созданного под управлением shared_ptr.
-void BaseProduct::RegisterIn(VendingMachine& machine)
-{
-    machine.AddProduct(shared_from_this());
-}
-
-int BaseProduct::GetCreatedCount()
-{
-    return s_createdCount;
-}
-
-} // namespace campus_vending

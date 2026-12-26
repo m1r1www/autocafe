@@ -1,443 +1,374 @@
-// Демонстрационная программа лабораторных работ 3–7. Университетский вендинг.
-#include "base_product.hpp"
-#include "coffee_product.hpp"
-#include "fine_calculator.hpp"
-#include "instant_meal_product.hpp"
-#include "lendable_product.hpp"
-#include "loan_registry.hpp"
-#include "machine_operator.hpp"
-#include "payment.hpp"
-#include "snack_product.hpp"
-#include "rubles.hpp"
-#include "templates.hpp"
 #include "vending_machine.hpp"
-
+#include "machine_operator.hpp"
 #include <algorithm>
-#include <array>
+#include <charconv>
+#include <clocale>
+#include <cstdlib>
+#include <filesystem>
+#include <iomanip>
 #include <iostream>
-#include <list>
-#include <memory>
-#include <span>
-#include <stdexcept>
+#include <limits>
+#include <sstream>
 #include <string>
-#include <utility>
-#include <vector>
-
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
+#include <streambuf>
 #endif
 
-int main()
-{
+using namespace cafe;
+
+namespace {
+void clearScreen() {
 #ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
+    std::system("cls");
+#else
+    std::system("clear");
 #endif
-    using namespace campus_vending;
+}
 
-    std::cout << "=== УНИВЕРСИТЕТСКИЙ ВЕНДИНГ: ЛАБОРАТОРНАЯ РАБОТА 7 ===\n";
+void pauseScreen() {
+    std::cout << "\nНажмите Enter, чтобы продолжить...";
+    std::string line;
+    std::getline(std::cin, line);
+}
 
-    std::cout << "\n1. unique_ptr: один владелец и передача владения (ЛР 3)\n";
-    {
-        auto sugar = std::make_unique<Ingredient>("Сахар", 300, 100, 60);
-        sugar->Print(10);
-        auto newOwner = std::move(sugar);
-        std::cout << "Исходный unique_ptr пуст: " << std::boolalpha << (!sugar) << '\n';
-        newOwner->Print(10);
+int readInt(const std::string& prompt, int min = 0, int max = 1000000) {
+    for (;;) {
+        std::cout << prompt;
+        std::string line;
+        if (!std::getline(std::cin >> std::ws, line)) return 0;
+
+        int value{};
+        const char* begin = line.data();
+        const char* end = begin + line.size();
+        const auto result = std::from_chars(begin, end, value);
+        if (result.ec == std::errc{} && result.ptr == end && value >= min && value <= max) return value;
+
+        std::cout << "Некорректный ввод. Введите целое число от " << min << " до " << max << ".\n";
     }
-    std::cout << "Блок закрыт: сахар уничтожен автоматически.\n";
+}
 
-    std::cout << "\n2. Динамический массив unique_ptr<Ingredient[]> (ЛР 3)\n";
-    {
-        auto ingredients = std::make_unique<Ingredient[]>(2);
-        ingredients[0].Setup("Какао", 200, 100, 50);
-        ingredients[1].Setup("Чай", 150, 80, 50);
-        ingredients[0].Print(10);
-        ingredients[1].Print(10);
-    }
+int readWholeRubles(const std::string& prompt, int min = 0, int max = 1000000) {
+    for (;;) {
+        std::cout << prompt;
+        std::string line;
+        if (!std::getline(std::cin >> std::ws, line)) return 0;
 
-    std::cout << "\n2а. Массив отдельных unique_ptr<Ingredient> (ЛР 3)\n";
-    {
-        std::array<std::unique_ptr<Ingredient>, 2> shelf{
-            std::make_unique<Ingredient>("Лимонад", 300, 200, 20),
-            std::make_unique<Ingredient>("Сироп", 100, 50, 40)
-        };
-        for (const auto& item : shelf) item->Print(10);
-    }
-
-    std::cout << "\n3. Создание товаров и полиморфизм (ЛР 4)\n";
-    auto machine = std::make_shared<VendingMachine>("Вендинг в корпусе Б", 10);
-    std::cout << "shared_ptr владельцев сначала: " << machine.use_count() << '\n';
-    {
-        auto secondOwner = machine;
-        std::cout << "После копирования shared_ptr: " << machine.use_count() << '\n';
-    }
-    std::cout << "После уничтожения копии shared_ptr: " << machine.use_count() << '\n';
-    std::weak_ptr<VendingMachine> machineWatcher = machine;
-    auto coffee = std::make_shared<CoffeeProduct>("Капучино", 130, 8, 250, true,
-        std::make_shared<ProductDetails>(ProductDetails{ "Кофейный напиток для короткого перерыва" }));
-    auto snack = std::make_shared<SnackProduct>("Шоколадный батончик", 75, 12, 55,
-        std::make_shared<ProductDetails>(ProductDetails{ "Сладкий перекус между парами" }));
-    auto meal = std::make_shared<InstantMealProduct>("Лапша быстрого приготовления", 110, 6, 5,
-        std::make_shared<ProductDetails>(ProductDetails{ "Горячее блюдо, готовится за пять минут" }));
-
-    // RegisterIn передаёт текущий объект автомату через shared_from_this() (использование this).
-    coffee->RegisterIn(*machine);
-    snack->RegisterIn(*machine);
-    meal->RegisterIn(*machine);
-    machine->PrintProducts();
-    if (const BaseProduct* byName = machine->FindProduct("Капучино"))
-        std::cout << "Перегрузка FindProduct(string_view): " << *byName << '\n';
-    if (const BaseProduct* byNumber = machine->FindProduct(coffee->GetInventoryNumber()))
-        std::cout << "Перегрузка FindProduct(int): " << *byNumber << '\n';
-
-    std::cout << "\n4. Конструкторы: по умолчанию, копирования, перемещения\n";
-    CoffeeProduct defaultCoffee;
-    CoffeeProduct copyCoffee(*coffee); // копирующий конструктор делает глубокую копию деталей
-    CoffeeProduct movedCoffee(std::move(copyCoffee));
-    std::cout << "Перемещённый товар: " << movedCoffee.Describe() << '\n';
-
-    std::cout << "\n5. Поверхностная копия через shared_ptr\n";
-    auto commonDetails = std::make_shared<ProductDetails>();
-    commonDetails->description = "Одна общая карточка товара";
-    CoffeeProduct shallowA("Американо", 100, 4, 200, false, commonDetails);
-    CoffeeProduct shallowB(shallowA, ShallowCopyTag{});
-    shallowB.SetDetailsDescription("Изменено через второй товар: общая карточка");
-    std::cout << "Первый товар: " << shallowA.Describe() << '\n';
-    std::cout << "Второй товар: " << shallowB.Describe() << '\n';
-
-    std::cout << "\n6. Глубокая копия и Clone()\n";
-    CoffeeProduct deepCopy(shallowA); // конструктор копирования создаёт собственный ProductDetails
-    deepCopy.SetDetailsDescription("Отдельное описание глубокой копии");
-    std::unique_ptr<BaseProduct> cloned = shallowA.Clone();
-    std::cout << "Оригинал: " << shallowA.Describe() << '\n';
-    std::cout << "Глубокая копия: " << deepCopy.Describe() << '\n';
-    std::cout << "Clone() через BaseProduct: " << cloned->Describe() << '\n';
-
-    std::cout << "\n7. Переопределение, строки и this\n";
-    std::string label = std::string(coffee->GetName()) + " / " + std::string(snack->GetName());
-    const auto found = label.find("батончик");
-    std::cout << "Конкатенация: " << label << '\n';
-    std::cout << "find(\"Батончик\"): " << (found != std::string::npos ? "найдено" : "не найдено") << '\n';
-    std::cout << "substr: " << label.substr(0, label.find(" / ")) << '\n';
-    std::cout << "Сравнение строк: " << (std::string(coffee->GetName()) == "Капучино" ? "название совпало" : "не совпало") << '\n';
-    coffee->SetPrice(135).SetPrice(140); // метод возвращает *this
-    *coffee = *coffee;                  // самоприсваивание безопасно: проверка this != &other
-    std::cout << "Цена после цепочки вызовов: " << coffee->GetPrice() << " руб.\n";
-    std::cout << "Создано объектов BaseProduct: " << BaseProduct::GetCreatedCount() << '\n';
-
-    std::cout << "\n8. Вектор unique_ptr<BaseProduct> и виртуальный деструктор (массив из ЛР 4, переведён в std::vector в ЛР 7)\n";
-    {
-        // Список инициализации здесь не подходит: он копирует элементы, а unique_ptr копировать нельзя.
-        std::vector<std::unique_ptr<BaseProduct>> shelf;
-        shelf.push_back(std::make_unique<CoffeeProduct>("Латте", 145, 5, 300, true));
-        shelf.push_back(std::make_unique<SnackProduct>("Ореховый батончик", 90, 7, 45));
-        shelf.push_back(std::make_unique<InstantMealProduct>("Овсяная каша", 95, 4, 3));
-        for (const auto& item : shelf)
-        {
-            std::cout << item->Describe() << '\n';
-        }
-        std::cout << "-- выходим из блока: сначала деструктор наследника, затем BaseProduct\n";
-    }
-
-    std::cout << "\n9. Продажа товаров через автомат\n";
-    MachineOperator operatorOnDuty("Дежурный оператор", machine);
-    operatorOnDuty.LoadIngredient(machine, "Кофе", 100, 60, 40);
-    operatorOnDuty.LoadIngredient(machine, "Вода", 2000, 1000, 40);
-    operatorOnDuty.AddCups(machine, 5);
-    operatorOnDuty.AddChange(machine, 500);
-    operatorOnDuty.FinishMaintenance(machine);
-
-    machine->SellProduct("Капучино", 50);  // отказ: недостаточно денег, остаток не меняется
-    machine->SellProduct("Капучино", 700); // отказ: автомат не может выдать такую сдачу
-    machine->SellProduct("Капучино", 150); // цена 140 руб., сдача 10 руб.
-    machine->SellProduct("Шоколадный батончик", 100); // цена 75 руб., сдача 25 руб.
-    machine->SellProduct("Лапша быстрого приготовления", 120); // цена 110 руб., сдача 10 руб.
-    machine->SellProduct("Шоколадный батончик", 75); // без сдачи
-    machine->PrintProducts();
-    machine->PrintJournal();
-
-    std::cout << "\n10. Сохранённый сценарий приготовления напитка из ЛР 3\n";
-    const Recipe coffeeRecipe{ { "Кофе", 15 }, { "Вода", 100 } };
-    machine->OrderDrink("Кофе", coffeeRecipe, 100, 120);
-    machine->PrintState();
-
-    std::cout << "\n11. weak_ptr: наблюдение без владения (ЛР 3)\n";
-    if (auto locked = machineWatcher.lock())
-        std::cout << "Пока владелец существует, lock() работает: " << locked->GetName() << '\n';
-    machine.reset();
-    if (machineWatcher.lock())
-        std::cout << "Автомат ещё существует\n";
-    else
-        std::cout << "После сброса последнего shared_ptr lock() вернул пустой указатель\n";
-
-
-    std::cout << "\n12. Интерфейс, множественное наследование и связывание (ЛР 5)\n";
-    LendableCoffee reusableCoffee("Капучино в возвратном стакане", 140, 3, 250, true);
-    LendableSnack reusableSnack("Батончик в возвратном контейнере", 80, 4, 50);
-
-    BaseProduct& baseReference = reusableCoffee;
-    std::cout << "Вызов через LendableCoffee: " << reusableCoffee.GetName() << '\n';
-    std::cout << "Раннее связывание через BaseProduct::GetName(): " << baseReference.GetName() << '\n';
-    std::cout << "Позднее связывание, виртуальный Describe(): " << baseReference.Describe() << '\n';
-
-    IssueToCustomer(reusableCoffee, "Студент");
-    reusableCoffee.Return();
-    IssueToCustomer(reusableSnack, "Посетитель");
-
-    BaseProduct* checkedProduct = &reusableCoffee;
-    if (dynamic_cast<ILendable*>(checkedProduct) != nullptr)
-        std::cout << "dynamic_cast: товар реализует ILendable, выдача разрешена\n";
-    else
-        std::cout << "dynamic_cast: товар не поддерживает возвратную упаковку\n";
-
-    std::cout << "\n13. Динамическое конфигурирование цены (ЛР 5)\n";
-    PriceCalculator calculator(std::make_unique<RegularPricePolicy>());
-    std::cout << "Обычная цена: " << calculator.Calculate(140) << " руб.\n";
-    calculator.SetPolicy(std::make_unique<StudentPricePolicy>());
-    std::cout << "Студенческая цена со скидкой 10%: " << calculator.Calculate(140) << " руб.\n";
-
-    std::cout << "\n14. Предметные исключения (ЛР 5)\n";
-    try
-    {
-        const int charged = SellWithPolicy(reusableCoffee, 100, calculator);
-        std::cout << "Продажа выполнена за " << charged << " руб.\n";
-    }
-    catch (const PaymentRequiredError& error)
-    {
-        std::cout << "Перехвачено исключение оплаты: " << error.what() << '\n';
-    }
-    catch (const ProductUnavailableError& error)
-    {
-        std::cout << "Перехвачено исключение наличия: " << error.what() << '\n';
-    }
-    catch (const std::exception& error)
-    {
-        std::cout << "Перехвачена стандартная ошибка: " << error.what() << '\n';
-    }
-
-    std::cout << "\n15. Статический полиморфизм (ЛР 6)\n";
-    const Rubles cupPrice{45, 50};
-    Rubles totalPrice = cupPrice * 2 + Rubles{10};
-    totalPrice += Rubles{0, 99};
-    Rubles multipliedPrice = 2 * cupPrice;
-    multipliedPrice *= 2;
-    std::cout << "Операторы +, +=, * и *=: " << cupPrice << " * 2 + 10 руб. + 0,99 руб. = "
-              << totalPrice << "; 2 * цена * 2 = " << multipliedPrice << '\n';
-    std::cout << std::boolalpha
-              << "Операторы сравнения == и <: " << (cupPrice == Rubles{45, 50})
-              << ", " << (cupPrice < totalPrice) << '\n';
-
-    std::cout << "Шаблонная функция Percent<int>: " << Percent(3, 12) << "%\n";
-    std::cout << "Шаблонная функция Percent<double>: " << Percent(1.5, 6.0) << "%\n";
-    // Percent(std::string{"3"}, std::string{"12"}); // не компилируется: string не удовлетворяет Numeric.
-
-    LendingCatalog<ILendable> allLendable;
-    LendingCatalog<LendableCoffee> coffeeCatalog;
-    LendingCatalog<LendableSnack> snackCatalog;
-    coffeeCatalog.Add(std::make_unique<LendableCoffee>("Кофе в возвратном стакане", 140, 2, 250, true));
-    snackCatalog.Add(std::make_unique<LendableSnack>("Снек в возвратном контейнере", 80, 3, 50));
-    std::cout << "Каталог кофе: " << coffeeCatalog.Size()
-              << ", доступно: " << coffeeCatalog.CountAvailable() << '\n';
-    std::cout << "Каталог снеков: " << snackCatalog.Size()
-              << ", доступно: " << snackCatalog.CountAvailable() << '\n';
-    std::cout << "Оператор [] возвращает объект конкретного типа: "
-              << coffeeCatalog[0].GetName() << '\n';
-    allLendable.TakeAll(coffeeCatalog);
-    allLendable.TakeAll(snackCatalog);
-    std::cout << "Общий каталог после шаблонного метода TakeAll<U>: " << allLendable.Size() << '\n';
-
-    std::cout << "\n16. Контейнеры: каталог автомата хранит базовый и производные классы (ЛР 7)\n";
-    auto hall = std::make_shared<VendingMachine>("Вендинг в корпусе А", 1);
-    {
-        auto latte = std::make_shared<CoffeeProduct>("Латте", 145, 5, 300, true);
-        auto bar = std::make_shared<SnackProduct>("Ореховый батончик", 90, 7, 45);
-        auto porridge = std::make_shared<InstantMealProduct>("Овсяная каша", 95, 4, 3);
-        auto reusableLatte = std::make_shared<LendableCoffee>("Латте в возвратном стакане", 160, 2, 250, true);
-        auto crisps = std::make_shared<SnackProduct>("Сухарики", 60, 0, 40); // уже закончились
-        latte->RegisterIn(*hall);
-        bar->RegisterIn(*hall);
-        porridge->RegisterIn(*hall);
-        reusableLatte->RegisterIn(*hall);
-        crisps->RegisterIn(*hall);
-    }
-
-    // span — окно на вектор автомата: ничего не копируется, вектор наружу не отдаётся.
-    const std::span<const std::shared_ptr<BaseProduct>> catalog = hall->GetProducts();
-    std::cout << "Товаров в каталоге (vector<shared_ptr<BaseProduct>>): " << catalog.size() << '\n';
-    // GetCategory() виртуальный: по указателю на базу вызывается версия наследника.
-    for (const auto& item : catalog.first(3)) // первые три элемента
-    {
-        std::cout << "  " << item->GetCategory() << ": " << item->GetName() << '\n';
-    }
-    const auto lendableCount = std::ranges::count_if(catalog, [](const auto& item) {
-        return dynamic_cast<const ILendable*>(item.get()) != nullptr; // объект производного класса с интерфейсом
-    });
-    std::cout << "Из них с возвратной упаковкой (dynamic_cast): " << lendableCount << '\n';
-
-    std::cout << "\n17. Алгоритмы над каталогом: sort, min/max_element, copy_if, any_of, views, erase_if (ЛР 7)\n";
-    std::cout << "Порядок по возрастанию цены (copy + sort):\n";
-    for (const auto& item : hall->SortedByPrice())
-    {
-        std::cout << "  " << item->GetPrice() << " руб. — " << item->GetName() << '\n';
-    }
-    if (const BaseProduct* cheapest = hall->FindCheapest())
-        std::cout << "min_element, самый дешёвый: " << cheapest->GetName() << '\n';
-    if (const BaseProduct* priciest = hall->FindMostExpensive())
-        std::cout << "max_element, самый дорогой: " << priciest->GetName() << '\n';
-    std::cout << "copy_if, товары до 100 руб.:";
-    for (const auto& item : hall->ProductsUpTo(100))
-    {
-        std::cout << " «" << item->GetName() << "»";
-    }
-    std::cout << '\n';
-    std::cout << std::boolalpha << "any_of, есть закончившийся товар: " << hall->HasSoldOut() << '\n';
-    std::cout << "map, остаток по категориям:\n";
-    for (const auto& [category, stock] : hall->StockByCategory())
-    {
-        std::cout << "  " << category << ": " << stock << '\n';
-    }
-    hall->PrintAvailableProducts(); // views::filter + views::transform
-    const std::size_t removedProducts = hall->RemoveSoldOut();
-    std::cout << "erase_if убрал закончившихся: " << removedProducts << ", в каталоге осталось: "
-              << hall->GetProducts().size() << ", закончившиеся есть: " << hall->HasSoldOut() << '\n';
-
-    std::cout << "\n18. Реестр выдач: vector, list, map и алгоритмы (ЛР 7)\n";
-    LoanRegistry registry{ 3, FineCalculator{ [](int days) { return DailyFine(Category::eRegular) * days; } } };
-    registry.AddLoan("Иванов", "Кофе в возвратном стакане");
-    registry.AddLoan("Петров", "Снек в возвратном контейнере", 12);
-    registry.AddLoan("Сидорова", "Кофе в возвратном стакане", 40);
-    registry.AddLoan("Козлов", "Кофе в возвратном стакане", 2);
-    registry.PrintLoans();
-    std::cout << "find_if, Иванов вернул стакан: " << registry.MarkReturned("Иванов", "Кофе в возвратном стакане")
-              << "; повторно: " << registry.MarkReturned("Иванов", "Кофе в возвратном стакане") << '\n';
-    registry.SortByCustomer();
-    std::cout << "После sort по фамилии:\n";
-    registry.PrintLoans();
-    if (const Loan* mostLate = registry.FindMostLate()) // используем сразу, пока реестр не менялся
-        std::cout << "max_element, дольше всех не возвращает: " << mostLate->customer << '\n';
-    std::cout << "copy_if, невозвращённых просрочек: " << registry.OverdueLoans().size()
-              << "; copy, копия всех выдач: " << registry.Archive().size() << '\n';
-
-    const std::vector<Rubles> fines = registry.CalculateFines(); // transform
-    std::cout << "transform, штраф по каждой выдаче:";
-    for (const Rubles fine : fines)
-    {
-        std::cout << ' ' << fine << ';';
-    }
-    std::cout << '\n';
-    std::cout << "span, сумма штрафов: " << Total(fines)
-              << "; первые три: " << Total(std::span{ fines }.first(3))
-              << "; суточные тарифы (array): " << Total(DAILY_FINE) << '\n';
-    std::cout << "any_of, просрочка больше 30 дней: " << registry.HasLongOverdue(30) << '\n';
-    registry.PrintDebtors(); // views::filter + views::transform
-    std::cout << "remove_if + erase, убрано возвращённых выдач: " << registry.RemoveReturned() << '\n';
-
-    registry.Enqueue("Сидорова");
-    registry.Enqueue("Иванов");
-    registry.Enqueue("Петров");
-    std::cout << "list, Петров в очереди: " << registry.IsWaiting("Петров")
-              << "; ушёл из очереди (std::erase): " << registry.LeaveQueue("Петров")
-              << "; ещё раз: " << registry.LeaveQueue("Петров") << '\n';
-    registry.SortQueue(); // list::sort: std::sort со списком не работает
-    registry.PrintQueue();
-
-    registry.AccrueFines();
-    registry.PrintDebts();
-
-    std::cout << "\n19. std::variant и std::visit: оплата штрафа (ЛР 7)\n";
-    {
-        const std::vector<Payment> payments{
-            Cash{ Rubles{ 50 } },
-            Card{ Rubles{ 400 }, "4421" },
-            Waiver{ "сотрудник" },
-        };
-        std::cout << "Способы оплаты:\n";
-        for (const Payment& payment : payments)
-        {
-            std::cout << "  " << payment << '\n'; // std::visit с набором лямбд Overloaded
-        }
-        Rubles paidTotal{};
-        std::ranges::for_each(payments, [&paidTotal](const Payment& payment) {
-            paidTotal += PaidAmount(payment); // обобщённая лямбда в std::visit, ветка if constexpr
-        });
-        std::cout << "Сумма денег по всем способам (списание — без суммы): " << paidTotal << '\n';
-
-        std::cout << "Погашение долгов:\n";
-        registry.Settle("Петров", payments[0]);   // наличные: долг уменьшается
-        registry.Settle("Сидорова", payments[1]); // карта: долг покрыт с запасом
-        registry.Settle("Петров", payments[2]);   // списание: остаток долга убран
-        registry.Settle("Козлов", payments[0]);   // долга у Козлова нет
-        registry.PrintDebts();
-    }
-
-    std::cout << "\n20. Захват переменных в лямбдах (ЛР 7)\n";
-    {
-        int limit = 10;
-        auto byValue = [limit](const Loan& loan) { return loan.overdueDays > limit; };      // копия: 10
-        auto byReference = [&limit](const Loan& loan) { return loan.overdueDays > limit; }; // ссылка на limit
-        limit = 30; // меняем переменную уже после создания обеих лямбд
-        const auto loans = registry.GetLoans();
-        std::cout << "limit = " << limit << ", по значению (видит 10): " << std::ranges::count_if(loans, byValue)
-                  << ", по ссылке (видит 30): " << std::ranges::count_if(loans, byReference) << '\n';
-        // Обе лямбды живут только в этом блоке, а limit объявлена раньше них: ссылка не повиснет.
-        std::cout << "[this] в методе класса, CountDebtors() использует поле m_graceDays: "
-                  << registry.CountDebtors() << '\n';
-    }
-
-    std::cout << "\n21. std::function в поле: поведение меняется лямбдой (ЛР 7)\n";
-    {
-        FineCalculator fineCalculator{ [](int days) { return DailyFine(Category::eRegular) * days; } };
-        std::cout << "Обычный посетитель, 12 дн.: " << fineCalculator.FineFor(12) << '\n';
-        // Студенческое правило: 5 руб. в день, но не больше 100 руб.
-        fineCalculator.SetPolicy([](int days) { return std::min(DailyFine(Category::eStudent) * days, Rubles{ 100 }); });
-        std::cout << "Студент, 12 дн.: " << fineCalculator.FineFor(12) << ", 40 дн.: " << fineCalculator.FineFor(40) << '\n';
-        fineCalculator.SetPolicy([](int days) { return DailyFine(Category::eStaff) * days; });
-        std::cout << "Сотрудник, 40 дн.: " << fineCalculator.FineFor(40) << '\n';
-
-        // Для сравнения, ЛР 5: то же «сменное поведение», но объектом и отдельным классом на правило.
-        std::cout << "ЛР 5, объект поведения StudentPricePolicy: цена 140 -> " << calculator.Calculate(140) << " руб.\n";
-
-        try
-        {
-            FineCalculator broken{ FineCalculator::Policy{} };
-            std::cout << broken.FineFor(1) << '\n';
-        }
-        catch (const std::invalid_argument& error)
-        {
-            std::cout << "Пустое правило отклонено: " << error.what() << '\n';
+        if (line.find('.') != std::string::npos || line.find(',') != std::string::npos) {
+            std::cout << "Автомат не принимает копейки. Введите сумму целым числом рублей.\n";
+            continue;
         }
 
-        registry.SetFinePolicy([](int days) { return std::min(DailyFine(Category::eStudent) * days, Rubles{ 100 }); });
-        std::cout << "Штрафы реестра после смены правила на студенческое: " << Total(registry.CalculateFines()) << '\n';
+        int value{};
+        const char* begin = line.data();
+        const char* end = begin + line.size();
+        const auto result = std::from_chars(begin, end, value);
+        if (result.ec == std::errc{} && result.ptr == end && value >= min && value <= max) return value;
+        std::cout << "Некорректная сумма. Введите целое число от " << min << " до " << max << " рублей.\n";
     }
+}
 
-    std::cout << "\n22. Обобщённая лямбда (ЛР 7)\n";
-    {
-        auto printAll = [](const auto& container) {
-            for (const auto& element : container)
-            {
-                std::cout << element << "; ";
+std::size_t utf8Length(const std::string& value) {
+    std::size_t count = 0;
+    for (unsigned char ch : value) if ((ch & 0xC0) != 0x80) ++count;
+    return count;
+}
+
+std::string truncateUtf8(const std::string& value, std::size_t maxCharacters) {
+    std::size_t characters = 0;
+    std::size_t end = 0;
+    for (; end < value.size(); ++end) {
+        const unsigned char ch = static_cast<unsigned char>(value[end]);
+        if ((ch & 0xC0) != 0x80) {
+            if (characters == maxCharacters) break;
+            ++characters;
+        }
+    }
+    if (end == value.size()) return value;
+    return value.substr(0, end) + "...";
+}
+
+void printCell(const std::string& value, std::size_t width, bool right = false) {
+    const std::string displayed = utf8Length(value) > width ? truncateUtf8(value, width > 3 ? width - 3 : width) : value;
+    const std::size_t length = utf8Length(displayed);
+    if (right && length < width) std::cout << std::string(width - length, ' ');
+    std::cout << displayed;
+    if (!right && length < width) std::cout << std::string(width - length, ' ');
+}
+
+void printProductTable(const VendingMachine& machine) {
+    std::cout << "\n";
+    printCell("№", 5); printCell("Наименование", 30); printCell("Категория", 17);
+    printCell("Цена", 13, true); printCell("Остаток", 10, true); std::cout << "   Характеристики\n";
+    std::cout << std::string(100, '-') << '\n';
+    for (const auto& product : machine.products()) {
+        printCell(std::to_string(product->id()), 5);
+        printCell(product->name(), 30);
+        printCell(categoryName(product->category()), 17);
+        std::ostringstream priceText; priceText << product->price();
+        printCell(priceText.str(), 13, true);
+        printCell(std::to_string(product->stock()), 10, true);
+        std::cout << "   " << product->details() << '\n';
+    }
+    std::cout << std::string(100, '-') << '\n';
+}
+
+void showHeader(const VendingMachine& machine, const std::string& title) {
+    clearScreen();
+    std::cout << "===============================================================\n";
+    std::cout << "                 УНИВЕРСИТЕТСКОЕ КАФЕ-АВТОМАТ\n";
+    std::cout << "===============================================================\n";
+    std::cout << title << "\n";
+    std::cout << "Состояние автомата: " << (machine.working() ? "РАБОТАЕТ" : "ОБСЛУЖИВАНИЕ") << "\n\n";
+}
+
+void operatorMenu(VendingMachine& machine, std::string& operatorPassword) {
+    for (;;) {
+        showHeader(machine, "                         ПАНЕЛЬ ОПЕРАТОРА");
+        std::cout << "1. Просмотреть товары и ингредиенты\n"
+                  << "2. Пополнить товар\n3. Пополнить ингредиент\n4. Изменить цену товара\n"
+                  << "5. Пополнить кассету размена\n6. Журнал продаж\n7. Статистика\n"
+                  << "8. Перевести автомат на обслуживание\n9. Возобновить работу\n"
+                  << "10. Изъять выручку\n11. Просмотреть партии и сроки годности\n"
+                  << "12. Списать просроченные партии\n13. Финансовый отчёт за сегодня\n"
+                  << "14. Отчёт за период\n15. Рейтинг продаж товаров\n16. Сменить пароль оператора\n0. Выйти из панели оператора\n\n";
+        const int choice = readInt("Ваш выбор: ", 0, 16);
+        if (choice == 0) return;
+        showHeader(machine, "                         РАБОТА ОПЕРАТОРА");
+        try {
+            switch (choice) {
+            case 1:
+                printProductTable(machine);
+                machine.printIngredients(std::cout);
+                break;
+            case 2: {
+                printProductTable(machine);
+                const int id = readInt("Номер товара: ", 1);
+                const int amount = readInt("Количество новой партии: ", 1);
+                std::string expiry;
+                std::cout << "Дата окончания срока годности (ГГГГ-ММ-ДД): ";
+                std::getline(std::cin >> std::ws, expiry);
+                machine.restockProduct(id, amount, expiry);
+                std::cout << "\nНовая партия товара успешно добавлена.\n";
+                break;
             }
-            std::cout << '\n';
-        };
-        const std::vector<Rubles> sample{ Rubles{ 120 }, Rubles{ 45, 50 }, Rubles{ 15 } };
-        const std::list<std::string> names{ "Иванов", "Петров", "Сидорова" };
-        std::cout << "vector<Rubles>:      ";
-        printAll(sample);
-        std::cout << "list<string>:        ";
-        printAll(names);
-        std::cout << "array<Rubles, 3>:    ";
-        printAll(DAILY_FINE);
-
-        // C++20: имя параметра шаблона позволяет потребовать именно вектор.
-        auto describeVector = []<typename T>(const std::vector<T>& values) {
-            std::cout << "вектор из " << values.size() << " элем., наибольший: " << *std::ranges::max_element(values) << '\n';
-        };
-        describeVector(sample);
-        describeVector(std::vector<int>{ 7, 42, 13 });
-        // describeVector(names); // не компилируется: list не является vector
+            case 3: {
+                machine.printIngredients(std::cout);
+                const int index = readInt("Номер ингредиента: ", 1) - 1;
+                const int amount = readInt("Количество новой партии: ", 1);
+                std::string expiry;
+                std::cout << "Дата окончания срока годности (ГГГГ-ММ-ДД): ";
+                std::getline(std::cin >> std::ws, expiry);
+                machine.restockIngredient(static_cast<std::size_t>(index), amount, expiry);
+                std::cout << "\nНовая партия ингредиента успешно добавлена.\n";
+                break;
+            }
+            case 4: {
+                printProductTable(machine);
+                const int id = readInt("Номер товара: ", 1);
+                const int price = readWholeRubles("Новая цена (руб.): ", 1);
+                machine.setPrice(id, Rubles(price));
+                std::cout << "\nЦена успешно изменена.\n";
+                break;
+            }
+            case 5: {
+                const int amount = readWholeRubles("Сумма пополнения кассеты (руб.): ", 1);
+                static constexpr int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+                const auto before = machine.denominations();
+                machine.addChange(Rubles(amount));
+                std::cout << "\nКассета размена пополнена. Распределение внесённой суммы:\n";
+                bool hasAddedDenominations = false;
+                for (std::size_t i = 0; i < machine.denominations().size(); ++i) {
+                    const int added = machine.denominations()[i] - before[i];
+                    if (added > 0) {
+                        std::cout << values[i] << " руб. — " << added << " шт.\n";
+                        hasAddedDenominations = true;
+                    }
+                }
+                if (!hasAddedDenominations) std::cout << "Номиналы не изменились.\n";
+                break;
+            }
+            case 6:
+                machine.printSales(std::cout);
+                break;
+            case 7: {
+                static const int values[] = {5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1};
+                std::cout << "Выручка: " << Rubles::fromKopecks(machine.revenue())
+                          << "\nСредства в кассете: " << Rubles::fromKopecks(machine.cash())
+                          << "\n\nНаличные по номиналам:\n";
+                for (std::size_t i = 0; i < machine.denominations().size(); ++i)
+                    std::cout << values[i] << " руб. — " << machine.denominations()[i] << " шт.\n";
+                break;
+            }
+            case 8:
+                machine.setWorking(false);
+                std::cout << "Автомат переведён на обслуживание.\n";
+                break;
+            case 9:
+                machine.setWorking(true);
+                std::cout << "Автомат снова работает.\n";
+                break;
+            case 10: {
+                const long long amount = machine.withdrawRevenue();
+                std::cout << "Изъято выручки: " << Rubles::fromKopecks(amount) << "\n";
+                std::cout << "Текущая выручка после изъятия: " << Rubles::fromKopecks(machine.revenue()) << "\n";
+                break;
+            }
+            case 11:
+                machine.printBatches(std::cout);
+                break;
+            case 12: {
+                const int expired = machine.expiredBatchCount();
+                if (expired == 0) {
+                    std::cout << "Просроченных партий нет.\n";
+                } else {
+                    std::cout << "Найдено просроченных партий: " << expired << "\n";
+                    machine.printBatches(std::cout);
+                    std::cout << "Списать все просроченные партии? (1 — да, 0 — нет): ";
+                    const int confirm = readInt("", 0, 1);
+                    if (confirm == 1) {
+                        const int removed = machine.removeExpired();
+                        std::cout << "Списано единиц товара и ингредиентов: " << removed << ".\n";
+                    } else {
+                        std::cout << "Списание отменено.\n";
+                    }
+                }
+                break;
+            }
+            case 13:
+                machine.printFinancialReport(std::cout, currentDate(), currentDate());
+                break;
+            case 14: {
+                std::string from, to;
+                std::cout << "Начальная дата (ГГГГ-ММ-ДД): "; std::getline(std::cin >> std::ws, from);
+                std::cout << "Конечная дата (ГГГГ-ММ-ДД): "; std::getline(std::cin >> std::ws, to);
+                if (!isValidDate(from) || !isValidDate(to) || from > to)
+                    std::cout << "Некорректный период. Проверьте даты и их порядок.\n";
+                else machine.printFinancialReport(std::cout, from, to);
+                break;
+            }
+            case 15:
+                machine.printSalesRanking(std::cout);
+                break;
+            case 16:
+                MachineOperator::ChangePassword(operatorPassword);
+                break;
+            }
+        } catch (const std::exception& error) {
+            std::cout << "\nОшибка: " << error.what() << '\n';
+        }
+        pauseScreen();
     }
+}
 
-    std::cout << "\n=== Конец программы ===\n";
+bool confirmExit() {
+    for (;;) {
+        std::cout << "Вы уверены, что хотите выйти? (y/n): ";
+        std::string answer;
+        if (!std::getline(std::cin >> std::ws, answer)) return true;
+        if (answer == "y" || answer == "Y") return true;
+        if (answer == "n" || answer == "N") return false;
+        std::cout << "Введите y или n.\n";
+    }
+}
+}
+
+#ifdef _WIN32
+class Utf8ConsoleBuffer final : public std::streambuf {
+public:
+    Utf8ConsoleBuffer(HANDLE handle, std::streambuf* fallback) : handle_(handle), fallback_(fallback) {
+        DWORD mode = 0;
+        isConsole_ = handle_ != INVALID_HANDLE_VALUE && GetConsoleMode(handle_, &mode);
+    }
+protected:
+    int_type overflow(int_type ch) override {
+        if (!traits_type::eq_int_type(ch, traits_type::eof())) pending_.push_back(static_cast<char>(traits_type::to_char_type(ch)));
+        return traits_type::not_eof(ch);
+    }
+    std::streamsize xsputn(const char* data, std::streamsize count) override {
+        pending_.append(data, static_cast<std::size_t>(count)); return count;
+    }
+    int sync() override {
+        if (pending_.empty()) return isConsole_ ? 0 : fallback_->pubsync();
+        if (!isConsole_) {
+            const auto written = fallback_->sputn(pending_.data(), static_cast<std::streamsize>(pending_.size()));
+            pending_.clear(); return written < 0 ? -1 : fallback_->pubsync();
+        }
+        const int wideSize = MultiByteToWideChar(CP_UTF8, 0, pending_.data(), static_cast<int>(pending_.size()), nullptr, 0);
+        if (wideSize <= 0) { pending_.clear(); return -1; }
+        std::wstring wide(static_cast<std::size_t>(wideSize), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, pending_.data(), static_cast<int>(pending_.size()), wide.data(), wideSize);
+        std::size_t offset = 0;
+        while (offset < wide.size()) {
+            DWORD written = 0;
+            const DWORD chunk = static_cast<DWORD>(std::min<std::size_t>(wide.size() - offset, 32767));
+            if (!WriteConsoleW(handle_, wide.data() + offset, chunk, &written, nullptr) || written == 0) { pending_.clear(); return -1; }
+            offset += written;
+        }
+        pending_.clear(); return 0;
+    }
+private:
+    HANDLE handle_; std::streambuf* fallback_; bool isConsole_{}; std::string pending_;
+};
+#endif
+
+void configureConsole() {
+    std::setlocale(LC_ALL, "");
+#ifdef _WIN32
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
+    static Utf8ConsoleBuffer outputBuffer(GetStdHandle(STD_OUTPUT_HANDLE), std::cout.rdbuf());
+    static Utf8ConsoleBuffer errorBuffer(GetStdHandle(STD_ERROR_HANDLE), std::cerr.rdbuf());
+    std::cout.rdbuf(&outputBuffer); std::cerr.rdbuf(&errorBuffer);
+#endif
+}
+
+int main(int argc, char* argv[]) {
+    configureConsole();
+    try {
+        if (argc > 0 && argv[0] != nullptr) {
+            const auto executablePath = std::filesystem::absolute(argv[0]);
+            if (executablePath.has_parent_path()) std::filesystem::current_path(executablePath.parent_path());
+        }
+        FileStorage storage;
+        VendingMachine machine(storage);
+        std::string operatorPassword = MachineOperator::EnsurePassword();
+        for (;;) {
+            showHeader(machine, "                         ГЛАВНОЕ МЕНЮ");
+            std::cout << "1. Купить товар\n"
+                      << "2. Меню оператора\n"
+                      << "0. Выход из программы\n\n";
+            const int choice = readInt("Ваш выбор: ", 0, 2);
+            if (choice == 0) {
+                clearScreen();
+                if (confirmExit()) { std::cout << "До свидания!\n"; break; }
+                continue;
+            }
+            if (choice == 2) {
+                showHeader(machine, "                         ВХОД ОПЕРАТОРА");
+                if (MachineOperator::Authenticate(operatorPassword)) operatorMenu(machine, operatorPassword);
+                else { std::cout << "Доступ запрещён.\n"; pauseScreen(); }
+                continue;
+            }
+
+            showHeader(machine, "                         ВЫБОР ТОВАРА");
+            printProductTable(machine);
+            std::cout << "Введите номер товара для покупки (0 — назад).\n\n";
+            const int productId = readInt("Номер товара: ", 0);
+            if (productId == 0) continue;
+            const int paid = readWholeRubles("Внесите сумму в рублях: ", 0);
+            std::string message;
+            if (machine.buy(productId, Rubles(paid), message)) std::cout << "\n" << message << '\n';
+            else std::cout << "\nПокупка не выполнена: " << message << '\n';
+            pauseScreen();
+        }
+    } catch (const std::exception& error) {
+        std::cerr << "Критическая ошибка: " << error.what() << '\n';
+        return 1;
+    }
+    std::cout.flush(); std::cerr.flush();
     return 0;
 }

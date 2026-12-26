@@ -1,28 +1,13 @@
 #pragma once
-
 #include "base_product.hpp"
-
-namespace campus_vending
-{
-
-class SnackProduct : public BaseProduct
-{
-private:
-    int m_weightGrams{ 0 };
-
+namespace cafe {
+class SnackProduct final : public BaseProduct {
+    int weight_;
 public:
-    SnackProduct();
-    SnackProduct(std::string_view name, int price, int stock, int weightGrams,
-                 std::shared_ptr<ProductDetails> details = {});
-    SnackProduct(const SnackProduct& other);
-    SnackProduct(SnackProduct&& other);
-    SnackProduct& operator=(const SnackProduct& other);
-    SnackProduct& operator=(SnackProduct&& other);
-    ~SnackProduct() noexcept override;
-
-    [[nodiscard]] std::string_view GetCategory() const override;
-    [[nodiscard]] std::string Describe() const override;
-    [[nodiscard]] std::unique_ptr<BaseProduct> Clone() const override;
+    SnackProduct(int id, std::string name, Rubles price, int stock, int shelfLife, int weight);
+    Category category() const override { return Category::Snacks; }
+    std::string kind() const override { return "snack"; }
+    std::string details() const override;
+    int weight() const { return weight_; }
 };
-
-} // namespace campus_vending
+}

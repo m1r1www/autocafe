@@ -243,6 +243,11 @@ internal sealed class RuntimeApplication
 
     private void AddProductBatch()
     {
+        if (_state.IsWorking)
+        {
+            Pause("Для пополнения товара сначала выключите автомат.");
+            return;
+        }
         Console.Clear();
         ShowProductChoices();
         Product? product = FindProductByNumber(ReadInt("Номер товара: ", FirstProductNumber, 9999));
@@ -273,6 +278,11 @@ internal sealed class RuntimeApplication
 
     private void AddIngredientBatch()
     {
+        if (_state.IsWorking)
+        {
+            Pause("Для пополнения ингредиентов сначала выключите автомат.");
+            return;
+        }
         Console.Clear();
         PrintTable(new[] { "№", "Ингредиент", "Единица" }, new[] { 4, 28, 12 },
             _state.Ingredients.Select((item, index) => new[] { (index + 1).ToString(), item.Name, item.Unit }));
@@ -595,24 +605,52 @@ internal sealed class RuntimeApplication
 
     private static Dictionary<int, int>? FindChange(int amount, Dictionary<int, int> cash)
     {
+        if (amount < 0 || amount > 1_000_000) return null;
         if (amount == 0) return new Dictionary<int, int>();
-        int[] denominations = cash.Keys.Where(d => d > 0 && cash[d] > 0).OrderByDescending(d => d).ToArray();
-        Dictionary<int, int> result = new();
-        bool Search(int index, int remaining)
+
+        List<(int Value, int Count, int Denomination)> groups = new();
+        foreach (var item in cash.OrderByDescending(pair => pair.Key))
         {
-            if (remaining == 0) return true;
-            if (index >= denominations.Length) return false;
-            int denomination = denominations[index];
-            int max = Math.Min(cash[denomination], remaining / denomination);
-            for (int count = max; count >= 0; count--)
+            if (item.Key <= 0 || item.Value <= 0) continue;
+            int remaining = Math.Min(item.Value, amount / item.Key);
+            int power = 1;
+            while (remaining > 0)
             {
-                result[denomination] = count;
-                if (Search(index + 1, remaining - count * denomination)) return true;
+                int count = Math.Min(power, remaining);
+                groups.Add((item.Key * count, count, item.Key));
+                remaining -= count;
+                power *= 2;
             }
-            result.Remove(denomination);
-            return false;
         }
-        return Search(0, amount) ? result.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value) : null;
+
+        int[] previous = Enumerable.Repeat(-1, amount + 1).ToArray();
+        int[] usedGroup = Enumerable.Repeat(-1, amount + 1).ToArray();
+        previous[0] = 0;
+
+        for (int groupIndex = 0; groupIndex < groups.Count; groupIndex++)
+        {
+            int groupValue = groups[groupIndex].Value;
+            for (int sum = amount; sum >= groupValue; sum--)
+            {
+                if (previous[sum] == -1 && previous[sum - groupValue] != -1)
+                {
+                    previous[sum] = sum - groupValue;
+                    usedGroup[sum] = groupIndex;
+                }
+            }
+        }
+
+        if (previous[amount] == -1) return null;
+
+        Dictionary<int, int> result = new();
+        for (int sum = amount; sum > 0; sum = previous[sum])
+        {
+            int groupIndex = usedGroup[sum];
+            if (groupIndex < 0) return null;
+            var group = groups[groupIndex];
+            result[group.Denomination] = result.GetValueOrDefault(group.Denomination) + group.Count;
+        }
+        return result;
     }
 
     // Покупатель вводит только общую сумму. Для учебной модели она автоматически раскладывается на номиналы.
@@ -633,16 +671,19 @@ internal sealed class RuntimeApplication
     // Раскладка пополнения кассеты: 60% по 1000, 30% по 100 и 10% по 50.
     private static Dictionary<int, int> AllocateRefill(int amount)
     {
-        if (amount <= 0 || amount % 10 != 0) return new();
+        if (amount <= 0) return new();
+
         int thousands = (int)((long)amount * 60 / 100 / 1000);
         int hundreds = (int)((long)amount * 30 / 100 / 100);
         int fifties = (int)((long)amount * 10 / 100 / 50);
+
         Dictionary<int, int> plan = new();
         if (thousands > 0) plan[1000] = thousands;
         if (hundreds > 0) plan[100] = hundreds;
         if (fifties > 0) plan[50] = fifties;
+
         int rest = amount - SumNotes(plan);
-        int[] smaller = { 1000, 500, 200, 100, 50, 10 };
+        int[] smaller = { 1000, 500, 200, 100, 50, 10, 5, 2, 1 };
         foreach (int denomination in smaller)
         {
             int count = rest / denomination;
@@ -729,9 +770,9 @@ internal sealed class RuntimeApplication
             Console.Write(prompt);
             string input = (Console.ReadLine() ?? "").Trim();
             if (allowZero && input == "0") return 0;
-            if (int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0) return value;
+            if (int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0 && value <= 1_000_000) return value;
             if (input.Contains('.') || input.Contains(',')) Console.WriteLine("Автомат не принимает копейки. Введите сумму целым числом рублей.");
-            else Console.WriteLine("Введите положительную сумму целым числом рублей без лишних символов.");
+            else Console.WriteLine("Введите целую сумму от 1 до 1 000 000 рублей без лишних символов.");
         }
     }
 
