@@ -1,4 +1,4 @@
-#	---	Результаты	компиляции	--
+﻿#	---	Результаты	компиляции	--
 *.o
 *.obj
 *.exe
@@ -31,6 +31,15 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 
-# C# build artifacts
-csharp/obj/
+
+# C# / .NET
 csharp/bin/
+csharp/obj/
+
+# C# data files
+csharp/data/*.json
+csharp/data/*.txt
+csharp/data/*.log
+
+# Keep data directory
+!csharp/data/.gitkeep
