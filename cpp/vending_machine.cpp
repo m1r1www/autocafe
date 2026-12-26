@@ -41,14 +41,21 @@ std::string dateAfterDays(int days) {
     std::ostringstream out; out<<std::put_time(&tm,"%Y-%m-%d"); return out.str();
 }
 bool isValidDate(const std::string& date) {
-    if(date.size()!=10||date[4]!='-'||date[7]!='-') return false;
-    int year=0,month=0,day=0;
-    try { year=std::stoi(date.substr(0,4)); month=std::stoi(date.substr(5,2)); day=std::stoi(date.substr(8,2)); } catch(...) { return false; }
-    if(year<2020||month<1||month>12||day<1) return false;
-    static const int daysInMonth[]={31,28,31,30,31,30,31,31,30,31,30,31};
-    int maxDay=daysInMonth[month-1]; const bool leap=(year%400==0)||(year%4==0&&year%100!=0);
-    if(month==2&&leap) maxDay=29;
-    return day<=maxDay;
+    if (date.size() != 10 || date[4] != '-' || date[7] != '-') return false;
+    for (std::size_t i = 0; i < date.size(); ++i) {
+        if (i != 4 && i != 7 && (date[i] < '0' || date[i] > '9')) return false;
+    }
+
+    const int year = std::stoi(date.substr(0, 4));
+    const int month = std::stoi(date.substr(5, 2));
+    const int day = std::stoi(date.substr(8, 2));
+    if (year < 2020 || month < 1 || month > 12 || day < 1) return false;
+
+    static const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int maxDay = daysInMonth[month - 1];
+    const bool leap = (year % 400 == 0) || (year % 4 == 0 && year % 100 != 0);
+    if (month == 2 && leap) maxDay = 29;
+    return day <= maxDay;
 }
 
 VendingMachine::VendingMachine(FileStorage st):storage_(std::move(st)) {
@@ -252,17 +259,23 @@ bool VendingMachine::buy(int id,Rubles paid,std::string& message) {
     message="Покупка успешна! Получите: "+product.name()+". Сдача: "+std::to_string(change.whole())+" руб."; return true;
 }
 void VendingMachine::restockProduct(int id,int amount,const std::string& expiryDate) {
+    if (working_) throw std::runtime_error("Для пополнения товара сначала выключите автомат.");
     if(amount<=0||!isValidDate(expiryDate)||expiryDate<currentDate()) throw std::invalid_argument("Укажите положительное количество и корректную дату не раньше сегодняшней (ГГГГ-ММ-ДД)");
     auto it=std::find_if(products_.begin(),products_.end(),[&](const auto& p){return p->id()==id;}); if(it==products_.end()) throw std::runtime_error("Товар не найден");
     productBatches_.push_back({id,amount,expiryDate}); refreshProductStock(); saveAll();
 }
 void VendingMachine::restockIngredient(std::size_t index,int amount,const std::string& expiryDate) {
+    if (working_) throw std::runtime_error("Для пополнения ингредиентов сначала выключите автомат.");
     if(index>=ingredients_.size()||amount<=0||!isValidDate(expiryDate)||expiryDate<currentDate()) throw std::invalid_argument("Укажите положительное количество и корректную дату не раньше сегодняшней (ГГГГ-ММ-ДД)");
     ingredientBatches_.push_back({static_cast<int>(index),amount,expiryDate}); refreshIngredientStock(); saveAll();
 }
 void VendingMachine::setPrice(int id,Rubles price) { if(!price.positive()) throw std::invalid_argument("Цена должна быть положительной"); for(auto& p:products_) if(p->id()==id){p->setPrice(price);saveAll();return;} throw std::runtime_error("Товар не найден"); }
 void VendingMachine::setWorking(bool value){working_=value;saveAll();}
-void VendingMachine::addChange(Rubles amount){if(!amount.positive())throw std::invalid_argument("Сумма должна быть положительной");addChangeBanknotes(amount.whole(),denominations_);cash_+=amount.kopecks();saveAll();}
+void VendingMachine::addChange(Rubles amount){
+    if (working_) throw std::runtime_error("Для пополнения кассеты сначала выключите автомат.");
+    if(!amount.positive())throw std::invalid_argument("Сумма должна быть положительной");
+    addChangeBanknotes(amount.whole(),denominations_);cash_+=amount.kopecks();saveAll();
+}
 void VendingMachine::addProduct(std::shared_ptr<BaseProduct> p){if(!p)throw std::invalid_argument("Пустой товар");products_.push_back(std::move(p));saveAll();}
 void VendingMachine::addIngredient(Ingredient i){ingredients_.push_back(std::move(i));saveAll();}
 int VendingMachine::expiredBatchCount() const { const auto today=currentDate(); int count=0; for(const auto& b:productBatches_)if(b.quantity>0&&b.expiryDate<today)++count; for(const auto& b:ingredientBatches_)if(b.quantity>0&&b.expiryDate<today)++count; return count; }
